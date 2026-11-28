@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.0.5">
+<meta name="wd-version" content="2.0.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3185,8 +3185,21 @@ body {
   function finishTour() {
     G.tour = null;
     persist('tutorialSeen', '1');
+    if (G.namePending) { G.namePending = false; askName(); return; }
     toast('引导结束，慢慢玩');
     setTimeout(updateTour, 0);
+  }
+  function askName() {
+    var old = (G.s && G.s.me && G.s.me.name) ? G.s.me.name : '';
+    var n = '';
+    try { n = window.prompt('引导走完了。给你的角色取个名字（不超过 8 个字）：', old); } catch (e) { n = ''; }
+    if (n && n.trim()) {
+      G.s.me.name = n.trim().slice(0, 8);
+      saveAuto();
+    }
+    toast('名字定了：' + (G.s.me.name || '无名'));
+    render();
+    window.scrollTo(0, 0);
   }
   function startTour() {
     var raw = '';
@@ -3200,6 +3213,7 @@ body {
     if (!G.create || !G.create.rootId) { toast('开局失败，再试一次'); return; }
     startGame();
     G.tour = { step: 0 };
+    G.namePending = true;
     render();
     setTimeout(function () { if (G.tour) updateTour(); }, 80);
     window.scrollTo(0, 0);
@@ -3220,7 +3234,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.0.5';
+  var VERSION = 'v2.0.6';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3987,6 +4001,9 @@ body {
   }
 
   function newGame() {
+    var seen = '';
+    try { seen = restore('tutorialSeen'); } catch (e) { seen = ''; }
+    if (!seen) { startTour(); return; }
     var had = false;
     try {
       var raw = restore('auto');
