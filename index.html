@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.5.0">
+<meta name="wd-version" content="2.5.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3523,7 +3523,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.5.0';
+  var VERSION = 'v2.5.1';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -4059,14 +4059,23 @@ body {
   var VER_API = 'https://api.github.com/repos/Black-CatQAQ/wendao/contents/version.json?ref=main';
   function fastCheckAsync(cb) {
     showBoot('检查更新中…');
-    var done = false;
-    var timer = setTimeout(function () { finish(false); }, 3000);
-    function finish(handled) {
+    var done = false, best = '';
+    var timer = setTimeout(decide, 2500);
+    function decide() {
       if (done) return;
       done = true;
       clearTimeout(timer);
       hideBoot();
-      cb(handled);
+      if (!best) { cb(false); return; }
+      if (vcmp(best, CONTENT) <= 0) {
+        G.remoteVer = best;
+        G.remoteMsg = '已是最新';
+        if (G.screen === 'title' || G.screen === 'update') render();
+        cb(true);
+      } else {
+        G.remoteVer = best;
+        cb(false);
+      }
     }
     function parseApi(o) {
       try {
@@ -4075,32 +4084,21 @@ body {
       } catch (e) { }
       return '';
     }
-    function tryUrl(u, after) {
+    function tryUrl(u) {
       try {
         fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { return r.json(); })
-          .then(function (o) { after(parseApi(o)); })
-          .catch(function () { after(''); });
-      } catch (e) { after(''); }
+          .then(function (o) {
+            var v = parseApi(o);
+            if (!v) return;
+            if (!best || vcmp(v, best) > 0) best = v;
+            if (vcmp(best, CONTENT) > 0) decide();
+          })
+          .catch(function () { });
+      } catch (e) { }
     }
-    function got(v) {
-      if (done || !v) { if (!v) finish(false); return; }
-      if (vcmp(v, CONTENT) <= 0) {
-        G.remoteVer = v;
-        G.remoteMsg = '已是最新';
-        if (G.screen === 'title' || G.screen === 'update') render();
-        finish(true);
-      } else {
-        clearTimeout(timer);
-        done = true;
-        hideBoot();
-        cb(false);
-      }
-    }
-    tryUrl('https://api.github.com/repos/Black-CatQAQ/wendao/contents/version.json?ref=main', function (v) {
-      if (v) { got(v); return; }
-      tryUrl('https://cdn.jsdelivr.net/gh/Black-CatQAQ/wendao@main/version.json', got);
-    });
+    tryUrl('https://api.github.com/repos/Black-CatQAQ/wendao/contents/version.json?ref=main');
+    tryUrl('https://cdn.jsdelivr.net/gh/Black-CatQAQ/wendao@main/version.json');
   }
 
   function doCheckUpdate(manual) {
@@ -4702,7 +4700,7 @@ body {
     if (!NATIVE) return;
     if (G.screen === 'title' || G.screen === 'update') render();
     var now = Date.now();
-    if (!G.lastCheck || now - G.lastCheck > 60000) {
+    if (!G.lastCheck || now - G.lastCheck > 600000) {
       G.lastCheck = now;
       setTimeout(function () { try { doCheckUpdate(false); } catch (e) { } }, 300);
     }
@@ -4729,10 +4727,10 @@ body {
       if (!NATIVE || !NATIVE.checkRemote) return;
       if (G.screen !== 'game' && G.screen !== 'title') return;
       var now = Date.now();
-      if (G.lastCheck && now - G.lastCheck < 240000) return;
+      if (G.lastCheck && now - G.lastCheck < 900000) return;
       G.lastCheck = now;
       doCheckUpdate(false);
-    }, 300000);
+    }, 1200000);
   }
   boot();
 })();
