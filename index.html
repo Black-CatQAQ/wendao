@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.5.5">
+<meta name="wd-version" content="2.6.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -1089,6 +1089,9 @@ body {
     rows.push({ k: 'bar', label: '气血', v: Math.round(m.hp) + '/' + m.hpMax, p: hpP, color: C.hp });
     rows.push({ k: 'bar', label: '灵力', v: Math.round(m.mp) + '/' + m.mpMax, p: mpP, color: C.mp });
     rows.push({ k: 'bar', label: '修为', v: Math.round(m.prog) + '/' + WD.need(s), p: prP, color: C.prog });
+    var atk = Math.round(10 + a.zi * 0.6 + WD.equipAtk(s));
+    var def = Math.round(WD.equipDef(s) + 5 + a.dun * 0.4);
+    rows.push({ k: 'line', t: '战力 攻 ' + atk + ' · 防 ' + def });
     rows.push({ k: 'line', t: '灵石 ' + m.stones + ' · 功德 ' + m.merit + ' · 业力 ' + m.karma + ' · 声望 ' + m.fame });
     rows.push({ k: 'line', t: '异常 ' + WD.abnormal(s) + ' · 立场 ' + WD.align(s) });
     if (aff && aff.aff > 0) rows.push({ k: 'line', t: '好感 ' + aff.name + ' ' + aff.aff + ' · 其余详见「情缘」' });
@@ -1338,6 +1341,40 @@ body {
       s.me.sect.contrib += 5;
       return { story: ['宗门执事路过你的洞府，见你修行勤勉，记了 5 点贡献。'] };
     });
+    add(8, function () {
+      var g = 12 + s.me.realm * 9;
+      s.me.stones += g;
+      return { story: ['山道边的石缝里卡着个旧钱袋，倒出来是 ' + g + ' 枚灵石。'] };
+    });
+    add(7, function () {
+      s.me.insight += 15 + Math.round(s.me.attrs.wu * 0.8);
+      WD.addGrow(s, 'wu', 4);
+      return { story: ['你在崖顶看了一夜云海日出，回来时心里空明了许多。'] };
+    });
+    add(6, function () {
+      if (Math.random() < 0.55) {
+        WD.addItem(s, 'yujian', 1);
+        return { story: ['旧书摊上翻到一枚不起眼的玉简，摊主按废纸价卖了你。'] };
+      }
+      s.me.stones = Math.max(0, s.me.stones - 20);
+      return { story: ['你在旧书摊上花 20 灵石买了本《太乙真解》，回去才发现是本话本。'] };
+    });
+    add(8, function () {
+      var n = WD.pick(D.npcs);
+      s.npcs[n.id].aff = Math.min(100, s.npcs[n.id].aff + 3);
+      s.npcs[n.id].met = true;
+      return { story: ['一只纸鹤落在窗棂上，是' + n.name + '捎来的近况。好感 +3。'] };
+    });
+    add(6, function () {
+      s.me.hp = s.me.hpMax;
+      s.me.mp = s.me.mpMax;
+      return { story: ['你寻到一处温泉，泡了半日，伤疲尽消。'] };
+    });
+    add(7, function () {
+      WD.addItem(s, 'ningcao', 2);
+      return { story: ['后山有兽迹，你循着找去，捡回两株被踩倒的凝气草。'] };
+    });
+
     var total = 0;
     pool.forEach(function (p) { total += p.w; });
     var r = Math.random() * total, acc = 0, chosen = null;
@@ -3565,7 +3602,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.5.5';
+  var VERSION = 'v2.6.0';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
