@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.32">
+<meta name="wd-version" content="1.7.33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -1469,9 +1469,11 @@ body {
   };
 
   WD.panelLove = function (s) {
-    var rows = [], opts = [];
+    var rows = [], opts = [], met = 0, unseen = 0;
     D.npcs.forEach(function (n, i) {
       var rec = s.npcs[n.id] || { aff: 0 };
+      if (!rec.met) { unseen++; return; }
+      met++;
       var where = D.regions.filter(function (r) { return r.id === n.region; })[0];
       var state = rec.aff >= 80 ? '道侣' : rec.aff >= 60 ? '暧昧' : rec.aff >= 40 ? '知己' : rec.aff >= 20 ? '相识' : '陌生';
       var ncolor = ['#6FA698', '#C9A45C', '#8B6FA8', '#7FA8C9', '#C05F55', '#D88FA5'][i % 6];
@@ -1482,12 +1484,15 @@ body {
         opts.push(opt('·', '送 ' + n.name + ' 一件礼', '情缘', 'giftPanel', n.id));
         if (rec.aff >= 60) opts.push(opt('·', '与 ' + n.name + ' 双修', '情缘', 'dual', n.id));
         if (rec.aff >= 80 && !s.flags.partner) opts.push(opt('·', '与 ' + n.name + ' 结为道侣', '情缘', 'confess', n.id));
+      } else {
+        rows.push(meta('  不在你眼前。想见，得去 ' + (where ? where.name : '别处') + '。'));
       }
       rows.push(div());
     });
-    rows.push(meta('全性向：感情不因性别受限，也可止步于师徒、结义、宿敌。'));
+    if (!met) rows.push(line('你还没遇见什么人。去别处走走，或者等一枚传音符。'));
+    rows.push(meta('尚未相逢 ' + unseen + ' 人 · 全性向，感情不因性别受限'));
     opts.push(opt('Z', '返回', null, 'home', null));
-    return sc('pink', '情缘', rows, opts);
+    return sc('pink', '情缘 · ' + met + ' 人', rows, opts);
   };
 
   WD.panelSkill = function (s) {
@@ -2090,8 +2095,16 @@ body {
     D.regions.forEach(function (x) { if (x.id === id) rr = x; });
     if (!rr) return { story: [], scene: WD.homeScene(s) };
     s.me.region = rr.id;
+    var metNow = [];
+    D.npcs.forEach(function (n) {
+      if (n.region === rr.id && s.npcs[n.id] && !s.npcs[n.id].met) {
+        s.npcs[n.id].met = true;
+        metNow.push(n.name);
+      }
+    });
     var t = WD.tick(s, 1, 'travel');
     var story = ['你走了半月，到' + rr.name + '。' + rr.desc];
+    if (metNow.length) story.push('你在这里遇见了' + metNow.join('、') + '。');
     if (t.scene) return { story: story.concat(t.story), scene: t.scene };
     var enc = WD.wilderness(s, rr);
     if (enc.scene) return { story: story.concat(t.story, enc.story || []), scene: enc.scene };
@@ -3085,7 +3098,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.32';
+  var VERSION = 'v1.7.33';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
