@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.4.8">
+<meta name="wd-version" content="2.4.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -330,6 +330,11 @@ body {
 .bb-track { height: 3px; background: rgba(111,166,152,.18); border-radius: 2px; overflow: hidden; }
 .bb-track i { display: block; height: 100%; width: 35%; border-radius: 2px; background: linear-gradient(90deg,#6FA698,#C9A45C); animation: bbmove 1.1s infinite ease-in-out; }
 @keyframes bbmove { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
+
+
+/* 背景回到干净的纸色 */
+#bg { display: none !important; }
+body { background: #F1ECE1; background-image: radial-gradient(rgba(120,100,60,.05) 1px, transparent 1px); background-size: 14px 14px; }
 
 </style>
 </head>
@@ -3517,7 +3522,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.4.8';
+  var VERSION = 'v2.4.9';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -4036,7 +4041,13 @@ body {
     return h;
   }
 
+  var applying = false;
   function applyCached() {
+    if (applying) return;
+    applying = true;
+    try {
+      toast('正在载入新版本…');
+    } catch (e) { }
     try {
       if (NATIVE && NATIVE.loadCached) { NATIVE.loadCached(); return; }
       var p = NATIVE && NATIVE.cachedPath ? NATIVE.cachedPath() : '';
@@ -4275,15 +4286,7 @@ body {
   }
 
   var lastBg = '';
-  function setBg(key) {
-    var pics = (typeof WD !== 'undefined' && WD.PICS) ? WD.PICS : null;
-    var src = pics && (pics[key] || pics.title) ? (pics[key] || pics.title) : '';
-    if (!src || src === lastBg) return;
-    lastBg = src;
-    var b = document.getElementById('bg');
-    if (!b) return;
-    b.style.backgroundImage = 'url("' + src + '")';
-  }
+  function setBg(key) { }
   function bgForScreen() {
     if (G.screen === 'title') return 'title';
     if (G.screen === 'game' && G.scene) {
