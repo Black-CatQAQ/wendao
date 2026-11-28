@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.9.0">
+<meta name="wd-version" content="2.0.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2879,6 +2879,7 @@ body {
   var SET = { m: 60, s: 65 };
   var SERIAL = '';
   var FRIENDS = [];
+  var REQS = [];
   var ACCOUNT = null;
   function loadAccount() {
     try {
@@ -3207,7 +3208,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.9.0';
+  var VERSION = 'v2.0.0';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3829,6 +3830,18 @@ body {
     h += '<button class="opt" data-m="devSerial"><span class="num">D</span><span class="txt">修改序列号（需开发者口令）</span></button>';
     h += '</div></section>';
 
+    if (REQS.length) {
+      h += '<section class="panel th-gold"><div class="phead">好友申请 · ' + REQS.length + ' 条</div><div class="pbody">';
+      REQS.forEach(function (r) {
+        var c = r.card || {};
+        h += '<div class="slot"><div class="slotinfo">' + esc((c.nick || c.name || '无名') + ' · ' + r.from + (c.realm ? ' · ' + c.realm : '')) +
+          '</div><div class="slotbtns">' +
+          '<button class="minibtn" data-reqid="' + esc(r.id) + '" data-reqact="friendAccept">同意</button>' +
+          '<button class="minibtn" data-reqid="' + esc(r.id) + '" data-reqact="friendReject">拒绝</button>' +
+          '</div></div>';
+      });
+      h += '</div></section>';
+    }
     h += '<section class="panel th-jade"><div class="phead">好友 · ' + FRIENDS.length + ' 人</div><div class="pbody">';
     if (!FRIENDS.length) {
       h += rowHTML2('还没有好友。让对方点一次「同步到线上」，再把他那 8 位数字序列号填进来。', 'meta');
@@ -4064,7 +4077,7 @@ body {
       G.screen = 'friends';
       render();
       window.scrollTo(0, 0);
-      if (G.s) setTimeout(function () { if (G.screen === 'friends') { syncMe(); render(); } }, 300);
+      if (G.s) setTimeout(function () { if (G.screen === 'friends') { syncMe(); refreshFriends(); } }, 300);
     }
     else if (m === 'friendsBack') {
       G.screen = G.friendsBack === 'game' ? 'game' : 'title';
@@ -4158,6 +4171,8 @@ body {
       if (verTaps >= 5) { verTaps = 0; devSetSerial(); }
       return;
     }
+    var reqBtn = el.closest('[data-reqid]');
+    if (reqBtn) { answerReq(reqBtn.getAttribute('data-reqid'), reqBtn.getAttribute('data-reqact')); return; }
     var delF = el.closest('[data-delfriend]');
     if (delF) {
       var fid = delF.getAttribute('data-delfriend');
