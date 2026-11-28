@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.0.2">
+<meta name="wd-version" content="2.0.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -285,6 +285,8 @@ body {
 .ic-s { font-size: 11px; color: #8C8578; line-height: 1.4; }
 
 .row.big { font-size: 22px; letter-spacing: 3px; color: #2B2620; font-weight: 700; }
+
+.tlink-lg { display: inline-block; font-size: 16px; padding: 7px 20px; border: 1px solid rgba(111,166,152,.55); border-radius: 999px; color: #4F8C7E; margin: 3px 0; background: rgba(255,255,255,.5); }
 
 </style>
 </head>
@@ -3208,7 +3210,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.0.2';
+  var VERSION = 'v2.0.3';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3671,7 +3673,7 @@ body {
     h += '<button class="bigbtn ghost" data-m="update">更新 · 内容 ' + CONTENT + '</button>';
     h += '<button class="bigbtn ghost" data-m="settings">设置 · 声音</button>';
     h += '</div>';
-    h += '<div class="tnote"><span class="tlink" data-m="friends">好友' + (FRIENDS.length ? ' ' + FRIENDS.length + ' 人' : '') + '</span>' +
+    h += '<div class="tnote"><span class="tlink-lg" data-m="friends">好友' + (FRIENDS.length ? ' · ' + FRIENDS.length + ' 人' : '') + '</span>' +
       (ACCOUNT ? ' · 账号 ' + esc(ACCOUNT.user) : ' · <span class="tlink" data-m="account">登录 / 注册</span>') + '</div>';
     h += '<div class="footnote" id="verText">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
     if (G.remoteMsg) h += '<div class="tnote">更新：' + esc(G.remoteMsg) + '</div>';
@@ -3759,7 +3761,6 @@ body {
     h += '<div class="hr"></div>';
     h += rowHTML2('拖动即时生效，设置会自动记住。音乐是程序合成的，不需要联网。', 'meta');
     h += '</div><div class="opts">';
-    h += '<button class="opt" data-m="friends"><span class="num">F</span><span class="txt">好友与序列号</span></button>';
     h += '<button class="opt" data-m="tour"><span class="num">T</span><span class="txt">重看新手引导</span></button>';
     h += '<button class="opt" data-m="resetVol"><span class="num">C</span><span class="txt">恢复默认音量</span></button>';
     h += '<button class="opt" data-m="settingsBack"><span class="num">Z</span><span class="txt">返回</span></button>';
