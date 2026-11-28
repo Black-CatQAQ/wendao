@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.33">
+<meta name="wd-version" content="1.7.34">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2858,7 +2858,9 @@ body {
       pluck(523.25, 1.2, 0.24); pluck(659.25, 1.2, 0.2, null, now() + 0.14); pluck(783.99, 1.6, 0.2, null, now() + 0.28);
     },
     death: function () { if (!AC) return; gong(82, 4.0, 0.2); drum(60, 1.2, 0.45); },
-    test: function () { if (!AC) return; pluck(523.25, 1.2, 0.3); pluck(783.99, 1.4, 0.22, null, now() + 0.15); }
+    test: function () { if (!AC) return; pluck(523.25, 1.2, 0.3); pluck(783.99, 1.4, 0.22, null, now() + 0.15); },
+    pause: function () { if (!AC) return; try { if (AC.state === 'running') AC.suspend(); } catch (e) { } },
+    resume: function () { if (!AC) return; try { if (AC.state === 'suspended') AC.resume(); } catch (e) { } }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2887,6 +2889,22 @@ body {
   }
   function saveFriends() { persist('friends', JSON.stringify(FRIENDS)); }
   var SYNC_BASE = 'https://api.restful-api.dev/objects';
+  var SYNC_DIR = SYNC_BASE + '/ff808181a09d98f701a220f605cd6dd5';
+  function cloudDir() {
+    if (!NATIVE || !NATIVE.httpGetText) return null;
+    var r = NATIVE.httpGetText(SYNC_DIR);
+    if (!r || r.charAt(0) !== '{') return null;
+    try {
+      var o = JSON.parse(r);
+      if (o && o.data && o.data.map) return o.data.map;
+    } catch (e) { }
+    return null;
+  }
+  function cloudWriteDir(map) {
+    if (!NATIVE || !NATIVE.httpSend) return false;
+    var r = NATIVE.httpSend('PUT', SYNC_DIR, JSON.stringify({ name: 'WD_DIR', data: { map: map } }));
+    return !!(r && r.charAt(0) === '{');
+  }
   function myCardData() {
     var st = G.s;
     if (!st) { try { var raw = restore('auto'); if (raw) st = WD.deserialize(raw); } catch (e) { } }
@@ -2894,39 +2912,28 @@ body {
     return { name: st.me.name, dao: st.me.dao, realm: WD.realmLabel(st), path: st.me.path, t: Date.now() };
   }
   function cloudMap() {
-    if (!NATIVE || !NATIVE.httpGetText) return null;
-    var r = NATIVE.httpGetText(SYNC_BASE);
-    if (!r || r.charAt(0) !== '[') return null;
-    var arr = null;
-    try { arr = JSON.parse(r); } catch (e) { return null; }
-    var map = {};
-    arr.forEach(function (o) {
-      if (o && o.name && o.name.indexOf('WD_') === 0) map[o.name.slice(3)] = o.data || {};
-    });
-    return map;
+    return cloudDir();
   }
   function syncMe() {
     if (!NATIVE || !NATIVE.httpSend) { G.cloudMsg = '这个环境不能联网同步'; return false; }
     var card = myCardData();
     if (!card) { G.cloudMsg = '还没有角色可同步'; return false; }
+    var map = cloudDir();
+    if (!map) { G.cloudMsg = '连不上同步服务（网络或服务不可用）'; return false; }
     var body = JSON.stringify({ name: 'WD_' + SERIAL, data: card });
-    var id = '';
-    try { id = restore('cloudId') || ''; } catch (e) { id = ''; }
+    var id = (map[SERIAL] && map[SERIAL].id) || '';
+    if (!id) { try { id = restore('cloudId') || ''; } catch (e) { id = ''; } }
     var r = '';
     if (id) r = NATIVE.httpSend('PUT', SYNC_BASE + '/' + id, body);
-    if (!r || r.charAt(0) !== '{') {
-      r = NATIVE.httpSend('POST', SYNC_BASE, body);
-    }
-    try {
-      var o = JSON.parse(r);
-      if (o && o.id) persist('cloudId', o.id);
-    } catch (e) { }
-    if (r && r.charAt(0) === '{') {
-      G.cloudMsg = '已同步 ' + (card.dao || card.name) + ' · ' + card.realm;
-      return true;
-    }
-    G.cloudMsg = '同步失败，稍后再试';
-    return false;
+    if (!r || r.charAt(0) !== '{') r = NATIVE.httpSend('POST', SYNC_BASE, body);
+    var o = null;
+    try { o = JSON.parse(r); } catch (e) { o = null; }
+    if (!o || !o.id) { G.cloudMsg = '同步失败：' + String(r).slice(0, 40); return false; }
+    persist('cloudId', o.id);
+    map[SERIAL] = { id: o.id, card: card };
+    if (!cloudWriteDir(map)) { G.cloudMsg = '名片已上传，但索引没写进去'; return false; }
+    G.cloudMsg = '已同步 ' + (card.dao || card.name) + ' · ' + card.realm;
+    return true;
   }
   function addFriendBySerial() {
     var code = window.prompt('输入好友的序列号（形如 WD-XXXX-XXXX）：');
@@ -2936,7 +2943,8 @@ body {
     if (code === SERIAL) { toast('这是你自己的序列号'); return; }
     var map = cloudMap();
     if (!map) { toast('连不上同步服务'); return; }
-    var card = map[code];
+    var rec = map[code];
+    var card = rec && rec.card;
     if (!card) { toast('线上没找到，让对方先点一次「同步我的名片」'); return; }
     FRIENDS = FRIENDS.filter(function (f) { return f.id !== code; });
     FRIENDS.push({ id: code, name: card.name || '无名', dao: card.dao || '', realm: card.realm || '', path: card.path || '', t: card.t || 0 });
@@ -2949,7 +2957,8 @@ body {
     if (!map) { toast('连不上同步服务'); return; }
     var n = 0;
     FRIENDS.forEach(function (f) {
-      var c = map[f.id];
+      var rec = map[f.id];
+      var c = rec && rec.card;
       if (c) { f.name = c.name || f.name; f.dao = c.dao || f.dao; f.realm = c.realm || f.realm; f.path = c.path || f.path; f.t = c.t || f.t; n++; }
     });
     saveFriends();
@@ -3098,7 +3107,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.33';
+  var VERSION = 'v1.7.34';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -4031,6 +4040,16 @@ body {
     }
   });
 
+  document.addEventListener('visibilitychange', function () {
+    try {
+      if (!window.Snd) return;
+      if (document.hidden) Snd.pause();
+      else Snd.resume();
+    } catch (e) { }
+  });
+  window.addEventListener('pagehide', function () { try { if (window.Snd) Snd.pause(); } catch (e) { } });
+  window.addEventListener('pageshow', function () { try { if (window.Snd) Snd.resume(); } catch (e) { } });
+
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && G.overlay) { G.overlay = null; render(); return; }
     if (ev.key === 'Enter' && ev.target && ev.target.id === 'freeinput') {
@@ -4041,6 +4060,9 @@ body {
   });
 
   /* ---------- 启动 ---------- */
+  window.onAppHide = function () { try { if (window.Snd) Snd.pause(); } catch (e) { } };
+  window.onAppShow = function () { try { if (window.Snd) Snd.resume(); } catch (e) { } };
+
   window.onAppResume = function () {
     if (!NATIVE) return;
     if (G.screen === 'title' || G.screen === 'update') render();
