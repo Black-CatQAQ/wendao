@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.34">
+<meta name="wd-version" content="1.7.35">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -283,6 +283,8 @@ body {
 .ic-body { flex: 1; min-width: 0; }
 .ic-t { font-size: 13.5px; color: #3F3A34; }
 .ic-s { font-size: 11px; color: #8C8578; line-height: 1.4; }
+
+.row.big { font-size: 22px; letter-spacing: 3px; color: #2B2620; font-weight: 700; }
 
 </style>
 </head>
@@ -2877,14 +2879,12 @@ body {
   var SET = { m: 60, s: 65 };
   var SERIAL = '';
   var FRIENDS = [];
-  function randCode(n) {
-    var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
-    for (var i = 0; i < n; i++) out += a.charAt(Math.floor(Math.random() * a.length));
-    return out;
+  function newSerial() {
+    return String(Math.floor(10000000 + Math.random() * 90000000));
   }
   function loadProfile() {
     try { SERIAL = restore('serial') || ''; } catch (e) { SERIAL = ''; }
-    if (!SERIAL) { SERIAL = 'WD-' + randCode(4) + '-' + randCode(4); persist('serial', SERIAL); }
+    if (!/^\d{8}$/.test(SERIAL)) { SERIAL = newSerial(); persist('serial', SERIAL); }
     try { var raw = restore('friends'); FRIENDS = raw ? JSON.parse(raw) : []; } catch (e) { FRIENDS = []; }
   }
   function saveFriends() { persist('friends', JSON.stringify(FRIENDS)); }
@@ -2936,10 +2936,10 @@ body {
     return true;
   }
   function addFriendBySerial() {
-    var code = window.prompt('输入好友的序列号（形如 WD-XXXX-XXXX）：');
+    var code = window.prompt('输入好友的 8 位数字序列号：');
     if (!code) return;
     code = code.trim().toUpperCase();
-    if (!/^WD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) { toast('序列号格式不对'); return; }
+    if (!/^\d{8}$/.test(code)) { toast('序列号应是 8 位数字'); return; }
     if (code === SERIAL) { toast('这是你自己的序列号'); return; }
     var map = cloudMap();
     if (!map) { toast('连不上同步服务'); return; }
@@ -3107,7 +3107,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.34';
+  var VERSION = 'v1.7.35';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3668,7 +3668,7 @@ body {
     var h = '<div class="create">';
     h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">好友</div>';
     h += '<section class="panel th-bamboo"><div class="phead">我的序列号</div><div class="pbody">';
-    h += rowHTML2('序列号 ' + SERIAL);
+    h += rowHTML2('序列号 ' + SERIAL.slice(0, 4) + ' ' + SERIAL.slice(4), 'big');
     h += rowHTML2((G.cloudMsg || '还没同步过') + ' · 告诉朋友这串号，他就能加你', 'meta');
     h += '</div><div class="opts">';
     h += '<button class="opt" data-m="syncMe"><span class="num">A</span><span class="tag tg-purple">同步</span><span class="txt">把当前进度同步到线上</span></button>';
@@ -3678,7 +3678,7 @@ body {
 
     h += '<section class="panel th-jade"><div class="phead">好友 · ' + FRIENDS.length + ' 人</div><div class="pbody">';
     if (!FRIENDS.length) {
-      h += rowHTML2('还没有好友。让对方点一次「同步我的名片」，把他那串 WD- 开头的号填进来。', 'meta');
+      h += rowHTML2('还没有好友。让对方点一次「同步到线上」，再把他那 8 位数字序列号填进来。', 'meta');
     } else {
       FRIENDS.forEach(function (f) {
         h += '<div class="slot"><div class="slotinfo">' + esc((f.name || '无名') + ' · ' + (f.dao || '无道号') + ' · ' + (f.realm || '境界未知') + (f.path ? ' · ' + pathName(f.path) : '')) +
