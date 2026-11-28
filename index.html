@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.30">
+<meta name="wd-version" content="1.7.31">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -269,6 +269,20 @@ body {
 }
 .updatebar b { color: #2B2620; }
 .ubtn { background: #C9A45C; color: #fff; padding: 4px 11px; border-radius: 12px; font-size: 12px; flex: none; }
+
+/* ---------- 插画 ---------- */
+.panel-art { height: 52px; background: #FDFBF6; border-bottom: 1px solid rgba(0,0,0,.05); overflow: hidden; }
+.statuswrap .panel-art { height: 38px; opacity: .7; }
+.title-art { width: 100%; max-width: 320px; height: 72px; margin: 6px 0 4px; opacity: .85; }
+
+/* ---------- 物品与头像 ---------- */
+.itemrow { display: flex; gap: 9px; align-items: flex-start; padding: 4px 12px; }
+.avrow { display: flex; gap: 9px; align-items: center; padding: 5px 12px; }
+.ic { width: 26px; height: 26px; border-radius: 4px; color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: none; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; flex: none; }
+.ic-body { flex: 1; min-width: 0; }
+.ic-t { font-size: 13.5px; color: #3F3A34; }
+.ic-s { font-size: 11px; color: #8C8578; line-height: 1.4; }
 
 </style>
 </head>
@@ -1022,6 +1036,11 @@ body {
   function warn(t) { return { k: 'warn', t: t }; }
   function sc(theme, title, rows, options) { return { theme: theme, title: title, rows: rows || [], options: options || [] }; }
   function opt(n, label, tag, act, arg) { return { n: n, label: label, tag: tag || null, act: act, arg: arg }; }
+  function typeColor(it) {
+    return ({ '丹药': '#C05F55', '灵草': '#6BA38E', '符箓': '#C9A45C', '法宝': '#7FA8C9', '功法': '#8B6FA8', '天材': '#B08A4E', '灵珠': '#A98FD9', '突破丹': '#A87E2E' })[it.type] || '#8C8578';
+  }
+  function itemRow(name, sub, color) { return { k: 'item', t: name, sub: sub, color: color }; }
+  function avatarRow(ch, name, sub, color) { return { k: 'avatar', t: ch, label: name, sub: sub, color: color }; }
   WD.sc = sc;
 
   /* ============ 结局 ============ */
@@ -1339,7 +1358,7 @@ body {
       var it = D.items[id];
       if (!it) continue;
       any = true;
-      rows.push(line(it.name + ' ×' + s.me.inv[id] + '  ' + it.type + '  ' + it.desc));
+      rows.push(itemRow(it.name + ' ×' + s.me.inv[id], it.type + ' · ' + it.desc, typeColor(it)));
       if (it.use) opts.push(opt('·', '服用 ' + it.name, null, 'use', id));
       if (it.atk || it.def) opts.push(opt('·', '装备 ' + it.name, null, 'equip', id));
       if (it.mystery) opts.push(opt('·', '参悟 ' + it.name, '机缘', 'ponder', id));
@@ -1390,7 +1409,7 @@ body {
       var it = D.items[id];
       if (!it) return;
       var price = Math.round(it.price * (1 + (Math.random() * 0.1 - 0.05)) * (m.xianzi >= 3 ? 0.9 : 1));
-      rows.push(line(it.name + '  ' + price + ' 灵石  ' + it.desc));
+      rows.push(itemRow(it.name + '  ' + price + ' 灵石', it.desc, typeColor(it)));
       opts.push(opt('买', '购 ' + it.name + '（' + price + '）', null, 'buy', id + ':' + price));
     });
     opts.push(opt('Z', '下楼', null, 'market', null));
@@ -1455,7 +1474,8 @@ body {
       var rec = s.npcs[n.id] || { aff: 0 };
       var where = D.regions.filter(function (r) { return r.id === n.region; })[0];
       var state = rec.aff >= 80 ? '道侣' : rec.aff >= 60 ? '暧昧' : rec.aff >= 40 ? '知己' : rec.aff >= 20 ? '相识' : '陌生';
-      rows.push(line(n.name + ' · ' + n.title + ' · ' + state + ' ' + rec.aff + ' · 在 ' + (where ? where.name : '?')));
+      var ncolor = ['#6FA698', '#C9A45C', '#8B6FA8', '#7FA8C9', '#C05F55', '#D88FA5'][i % 6];
+      rows.push(avatarRow(n.name.charAt(0), n.name + ' · ' + n.title + ' · ' + state + ' ' + rec.aff, '在 ' + (where ? where.name : '?'), ncolor));
       rows.push(meta('  ' + n.desc));
       if (s.me.region === n.region) {
         opts.push(opt(String(i + 1), '与 ' + n.name + ' 说话', '情缘', 'talk', n.id));
@@ -2371,7 +2391,7 @@ body {
     if (!n || !rec) return { story: [], scene: WD.homeScene(s) };
     var m = s.me;
     var rows = [], story = [];
-    rows.push(line(n.name + ' · ' + n.title + ' · 好感 ' + rec.aff));
+    rows.push(avatarRow(n.name.charAt(0), n.name + ' · ' + n.title, '好感 ' + rec.aff, '#D88FA5'));
     rows.push(meta(n.desc));
     var convo = [];
     if (rec.aff < 20) convo = ['“有事？”他/她看着你，目光不算热络。', '“你身上的灵气很杂。”'];
@@ -2853,35 +2873,142 @@ body {
     try { var raw = restore('friends'); FRIENDS = raw ? JSON.parse(raw) : []; } catch (e) { FRIENDS = []; }
   }
   function saveFriends() { persist('friends', JSON.stringify(FRIENDS)); }
-  function b64enc(str) { return btoa(unescape(encodeURIComponent(str))); }
-  function b64dec(str) { return decodeURIComponent(escape(atob(str))); }
-  function myCard() {
+  var SYNC_BASE = 'https://api.restful-api.dev/objects';
+  function myCardData() {
     var st = G.s;
     if (!st) { try { var raw = restore('auto'); if (raw) st = WD.deserialize(raw); } catch (e) { } }
-    var o = { v: 1, id: SERIAL, name: '尚未入道', dao: '', realm: '', path: '', t: Date.now() };
-    if (st && st.me) {
-      o.name = st.me.name; o.dao = st.me.dao; o.realm = WD.realmLabel(st); o.path = st.me.path;
+    if (!st || !st.me) return null;
+    return { name: st.me.name, dao: st.me.dao, realm: WD.realmLabel(st), path: st.me.path, t: Date.now() };
+  }
+  function cloudMap() {
+    if (!NATIVE || !NATIVE.httpGetText) return null;
+    var r = NATIVE.httpGetText(SYNC_BASE);
+    if (!r || r.charAt(0) !== '[') return null;
+    var arr = null;
+    try { arr = JSON.parse(r); } catch (e) { return null; }
+    var map = {};
+    arr.forEach(function (o) {
+      if (o && o.name && o.name.indexOf('WD_') === 0) map[o.name.slice(3)] = o.data || {};
+    });
+    return map;
+  }
+  function syncMe() {
+    if (!NATIVE || !NATIVE.httpSend) { G.cloudMsg = '这个环境不能联网同步'; return false; }
+    var card = myCardData();
+    if (!card) { G.cloudMsg = '还没有角色可同步'; return false; }
+    var body = JSON.stringify({ name: 'WD_' + SERIAL, data: card });
+    var id = '';
+    try { id = restore('cloudId') || ''; } catch (e) { id = ''; }
+    var r = '';
+    if (id) r = NATIVE.httpSend('PUT', SYNC_BASE + '/' + id, body);
+    if (!r || r.charAt(0) !== '{') {
+      r = NATIVE.httpSend('POST', SYNC_BASE, body);
     }
-    return 'WD1' + b64enc(JSON.stringify(o));
+    try {
+      var o = JSON.parse(r);
+      if (o && o.id) persist('cloudId', o.id);
+    } catch (e) { }
+    if (r && r.charAt(0) === '{') {
+      G.cloudMsg = '已同步 ' + (card.dao || card.name) + ' · ' + card.realm;
+      return true;
+    }
+    G.cloudMsg = '同步失败，稍后再试';
+    return false;
   }
-  function copyText(t) {
-    if (NATIVE && NATIVE.copy) { try { NATIVE.copy(t); return true; } catch (e) { } }
-    try { navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
-  }
-  function addFriendByCode() {
-    var code = window.prompt('把朋友的名片码粘贴到这里：');
+  function addFriendBySerial() {
+    var code = window.prompt('输入好友的序列号（形如 WD-XXXX-XXXX）：');
     if (!code) return;
-    code = code.trim();
-    if (code.indexOf('WD1') !== 0) { toast('这不是有效的名片码'); return; }
-    var o = null;
-    try { o = JSON.parse(b64dec(code.slice(3))); } catch (e) { toast('名片码损坏了'); return; }
-    if (!o || !o.id || !o.name) { toast('名片码不完整'); return; }
-    if (o.id === SERIAL) { toast('这是你自己的名片'); return; }
-    FRIENDS = FRIENDS.filter(function (f) { return f.id !== o.id; });
-    FRIENDS.push({ id: o.id, name: o.name, dao: o.dao || '', realm: o.realm || '散修', path: o.path || '', t: Date.now() });
+    code = code.trim().toUpperCase();
+    if (!/^WD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) { toast('序列号格式不对'); return; }
+    if (code === SERIAL) { toast('这是你自己的序列号'); return; }
+    var map = cloudMap();
+    if (!map) { toast('连不上同步服务'); return; }
+    var card = map[code];
+    if (!card) { toast('线上没找到，让对方先点一次「同步我的名片」'); return; }
+    FRIENDS = FRIENDS.filter(function (f) { return f.id !== code; });
+    FRIENDS.push({ id: code, name: card.name || '无名', dao: card.dao || '', realm: card.realm || '', path: card.path || '', t: card.t || 0 });
     saveFriends();
-    toast('已添加好友：' + o.name);
+    toast('已添加好友：' + (card.name || code));
     render();
+  }
+  function refreshFriends() {
+    var map = cloudMap();
+    if (!map) { toast('连不上同步服务'); return; }
+    var n = 0;
+    FRIENDS.forEach(function (f) {
+      var c = map[f.id];
+      if (c) { f.name = c.name || f.name; f.dao = c.dao || f.dao; f.realm = c.realm || f.realm; f.path = c.path || f.path; f.t = c.t || f.t; n++; }
+    });
+    saveFriends();
+    toast('已刷新 ' + n + ' 位好友');
+    render();
+  }
+
+  var THEME_COLOR = { jade: '#6FA698', gold: '#C9A45C', sky: '#7FA8C9', red: '#C4675C', pink: '#D88FA5', violet: '#8B6FA8', purple: '#A98FD9', bamboo: '#8FBFA0' };
+  var THEME_ART = { jade: 'mountain', gold: 'town', sky: 'gate', red: 'swords', pink: 'blossom', violet: 'thunder', purple: 'stars', bamboo: 'bamboo' };
+
+  function svgArt(kind, color) {
+    var c = color || '#6FA698';
+    var open = '<svg viewBox="0 0 320 64" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">';
+    var body = '';
+    if (kind === 'mountain') {
+      body = '<circle cx="262" cy="18" r="9" fill="' + c + '" opacity=".18"/>' +
+        '<path d="M0 58 L52 24 L96 50 L150 12 L206 46 L258 26 L320 56" fill="none" stroke="' + c + '" stroke-width="2" opacity=".5"/>' +
+        '<path d="M0 64 L320 64" stroke="' + c + '" stroke-width="1" opacity=".25"/>' +
+        '<path d="M40 40 q30 -6 60 0 M180 34 q30 -5 60 0" fill="none" stroke="' + c + '" stroke-width="1" opacity=".22"/>';
+    } else if (kind === 'town') {
+      body = '<path d="M30 54 L30 34 L58 34 L58 54 M44 20 L44 34" stroke="' + c + '" stroke-width="2" fill="none" opacity=".45"/>' +
+        '<path d="M14 34 L44 18 L74 34" fill="none" stroke="' + c + '" stroke-width="2" opacity=".5"/>' +
+        '<circle cx="120" cy="30" r="8" fill="none" stroke="' + c + '" stroke-width="2" opacity=".45"/>' +
+        '<path d="M120 22 L120 38 M112 30 L128 30" stroke="' + c + '" stroke-width="1" opacity=".3"/>' +
+        '<path d="M170 54 L170 30 L210 30 L210 54 M158 30 L190 14 L222 30" fill="none" stroke="' + c + '" stroke-width="2" opacity=".5"/>' +
+        '<path d="M250 54 L250 38 L286 38 L286 54 M238 38 L268 22 L298 38" fill="none" stroke="' + c + '" stroke-width="2" opacity=".42"/>';
+    } else if (kind === 'gate') {
+      body = '<path d="M60 58 L60 22 M120 58 L120 22 M48 22 L132 22" stroke="' + c + '" stroke-width="3" opacity=".5"/>' +
+        '<path d="M34 22 L90 8 L146 22" fill="none" stroke="' + c + '" stroke-width="2" opacity=".45"/>' +
+        '<path d="M74 58 L74 34 M106 58 L106 34" stroke="' + c + '" stroke-width="2" opacity=".35"/>' +
+        '<path d="M190 58 L190 26 L262 26 L262 58 M178 26 L226 10 L274 26" fill="none" stroke="' + c + '" stroke-width="2" opacity=".4"/>';
+    } else if (kind === 'swords') {
+      body = '<path d="M40 56 L120 12" stroke="' + c + '" stroke-width="3" opacity=".55"/>' +
+        '<path d="M120 56 L40 12" stroke="' + c + '" stroke-width="3" opacity=".55"/>' +
+        '<path d="M52 30 L68 38 M92 38 L108 30" stroke="' + c + '" stroke-width="3" opacity=".4"/>' +
+        '<circle cx="160" cy="32" r="4" fill="' + c + '" opacity=".4"/>' +
+        '<path d="M160 10 L160 26 M160 38 L160 54 M138 32 L154 32 M166 32 L182 32" stroke="' + c + '" stroke-width="1.5" opacity=".3"/>';
+    } else if (kind === 'blossom') {
+      body = '<path d="M20 58 q40 -30 90 -34" fill="none" stroke="' + c + '" stroke-width="2" opacity=".4"/>';
+      var pts = [[60, 36], [92, 28], [124, 34], [150, 44], [186, 30]];
+      pts.forEach(function (p) {
+        body += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + c + '" opacity=".35"/>' +
+          '<circle cx="' + (p[0] + 7) + '" cy="' + (p[1] + 6) + '" r="4" fill="' + c + '" opacity=".22"/>';
+      });
+    } else if (kind === 'thunder') {
+      body = '<path d="M40 26 q10 -12 24 -6 q6 -14 22 -8 q14 -4 18 8 q14 2 12 14 L40 34 Z" fill="none" stroke="' + c + '" stroke-width="2" opacity=".4"/>' +
+        '<path d="M78 34 L64 50 L80 50 L68 64" fill="none" stroke="' + c + '" stroke-width="2.5" opacity=".55"/>' +
+        '<path d="M180 34 L166 50 L182 50 L170 64" fill="none" stroke="' + c + '" stroke-width="2" opacity=".4"/>' +
+        '<path d="M220 26 q10 -12 24 -6 q6 -14 22 -8 q14 -4 18 8 q14 2 12 14 L220 34 Z" fill="none" stroke="' + c + '" stroke-width="2" opacity=".3"/>';
+    } else if (kind === 'stars') {
+      body = '';
+      var st = [[40, 18], [90, 40], [140, 14], [190, 34], [240, 20], [286, 42]];
+      for (var i = 0; i < st.length - 1; i++) {
+        body += '<path d="M' + st[i][0] + ' ' + st[i][1] + ' L' + st[i + 1][0] + ' ' + st[i + 1][1] + '" stroke="' + c + '" stroke-width="1" opacity=".25"/>';
+      }
+      st.forEach(function (p, i) { body += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i % 2 ? 2 : 3) + '" fill="' + c + '" opacity=".45"/>'; });
+    } else if (kind === 'bamboo') {
+      body = '';
+      [60, 120, 200, 270].forEach(function (x, i) {
+        var h = 20 + (i % 3) * 8;
+        body += '<path d="M' + x + ' 64 L' + x + ' ' + h + '" stroke="' + c + '" stroke-width="3" opacity=".4"/>' +
+          '<path d="M' + (x - 10) + ' ' + (h + 18) + ' q10 -8 20 0 M' + (x - 8) + ' ' + (h + 34) + ' q8 -6 16 0" fill="none" stroke="' + c + '" stroke-width="1.5" opacity=".35"/>';
+      });
+    } else if (kind === 'cave') {
+      body = '<path d="M60 64 L60 34 q40 -26 80 0 L140 64" fill="none" stroke="' + c + '" stroke-width="2" opacity=".45"/>' +
+        '<path d="M186 64 L186 40 q34 -22 68 0 L254 64" fill="none" stroke="' + c + '" stroke-width="2" opacity=".35"/>' +
+        '<path d="M70 34 L78 44 L86 34 M96 30 L104 40 L112 30" stroke="' + c + '" stroke-width="1.5" opacity=".3"/>';
+    } else {
+      body = '<path d="M80 18 L240 18 L240 54 L80 54 Z" fill="none" stroke="' + c + '" stroke-width="2" opacity=".4"/>' +
+        '<path d="M96 30 L224 30 M96 38 L200 38 M96 46 L216 46" stroke="' + c + '" stroke-width="1.5" opacity=".3"/>';
+    }
+    return open + body + '</svg>';
   }
 
   var TOUR = [
@@ -2958,7 +3085,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.30';
+  var VERSION = 'v1.7.31';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3007,6 +3134,14 @@ body {
         '<span class="track"><i style="width:' + p + '%;background:' + (r.color || C.prog) + '"></i></span>' +
         '<span class="bv">' + esc(r.v) + '</span></div>';
     }
+    if (r.k === 'item') {
+      return '<div class="itemrow"><span class="ic" style="background:' + (r.color || '#8C8578') + '">' + esc((r.t || '').charAt(0)) + '</span>' +
+        '<span class="ic-body"><span class="ic-t">' + esc(r.t) + '</span><br><span class="ic-s">' + esc(r.sub || '') + '</span></span></div>';
+    }
+    if (r.k === 'avatar') {
+      return '<div class="avrow"><span class="avatar" style="background:' + (r.color || '#6FA698') + '">' + esc(r.t || '') + '</span>' +
+        '<span class="ic-body"><span class="ic-t">' + esc(r.label || '') + '</span><br><span class="ic-s">' + esc(r.sub || '') + '</span></span></div>';
+    }
     if (r.k === 'chips') {
       var ch = (r.items || []).map(function (c) { return '<span class="chip" style="background:' + c.color + '">' + esc(c.t) + '</span>'; }).join('');
       return '<div class="row chips"><span class="bl">' + esc(r.label) + '</span>' + ch + '</div>';
@@ -3026,6 +3161,8 @@ body {
     if (!sc) return '';
     var h = '<section class="panel th-' + (sc.theme || 'jade') + '">';
     h += '<div class="phead">' + esc(sc.title) + '</div>';
+    var kind = sc.art || THEME_ART[sc.theme] || 'mountain';
+    h += '<div class="panel-art">' + svgArt(kind, THEME_COLOR[sc.theme] || '#6FA698') + '</div>';
     h += '<div class="pbody">' + (sc.rows || []).map(rowHTML).join('') + '</div>';
     if (sc.options && sc.options.length) {
       h += '<div class="opts">' + sc.options.map(function (o, i) {
@@ -3394,6 +3531,7 @@ body {
   function titleHTML() {
     var auto = metaOf('auto');
     var h = '<div class="titlewrap">';
+    h += '<div class="title-art">' + svgArt('mountain', '#6FA698') + '</div>';
     h += '<div class="tseal">道</div>';
     h += '<div class="brandbig">问道长生</div>';
     h += '<div class="brandsub">修仙模拟器 · 作者：如幻似梦</div>';
@@ -3508,24 +3646,25 @@ body {
     h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">好友</div>';
     h += '<section class="panel th-bamboo"><div class="phead">我的序列号</div><div class="pbody">';
     h += rowHTML2('序列号 ' + SERIAL);
-    h += rowHTML2('这串号只在本机生成，用来给朋友认人；丢了可以在设置里重生成。', 'meta');
-    h += '<div class="opts" style="border-top:0">';
-    h += '<button class="opt" data-m="copyCard"><span class="num">A</span><span class="txt">复制我的名片（发给朋友）</span></button>';
-    h += '<button class="opt" data-m="addFriend"><span class="num">B</span><span class="txt">粘贴朋友的名片码，添加好友</span></button>';
-    h += '</div></div></section>';
+    h += rowHTML2((G.cloudMsg || '还没同步过') + ' · 告诉朋友这串号，他就能加你', 'meta');
+    h += '</div><div class="opts">';
+    h += '<button class="opt" data-m="syncMe"><span class="num">A</span><span class="tag tg-purple">同步</span><span class="txt">把当前进度同步到线上</span></button>';
+    h += '<button class="opt" data-m="addFriend"><span class="num">B</span><span class="txt">输入好友序列号，添加好友</span></button>';
+    h += '<button class="opt" data-m="refreshFriends"><span class="num">C</span><span class="txt">刷新好友进度</span></button>';
+    h += '</div></section>';
 
     h += '<section class="panel th-jade"><div class="phead">好友 · ' + FRIENDS.length + ' 人</div><div class="pbody">';
     if (!FRIENDS.length) {
-      h += rowHTML2('还没有好友。把名片码发给朋友，互相粘一下就能记住。', 'meta');
+      h += rowHTML2('还没有好友。让对方点一次「同步我的名片」，把他那串 WD- 开头的号填进来。', 'meta');
     } else {
       FRIENDS.forEach(function (f) {
-        h += '<div class="slot"><div class="slotinfo">' + esc(f.name + ' · ' + (f.dao || '无道号') + ' · ' + f.realm + (f.path ? ' · ' + pathName(f.path) : '')) +
-          '<br><span class="meta">' + esc(f.id) + '</span></div>' +
+        h += '<div class="slot"><div class="slotinfo">' + esc((f.name || '无名') + ' · ' + (f.dao || '无道号') + ' · ' + (f.realm || '境界未知') + (f.path ? ' · ' + pathName(f.path) : '')) +
+          '<br><span class="meta">' + esc(f.id) + ' · ' + (f.t ? new Date(f.t).toLocaleString() : '未同步') + '</span></div>' +
           '<div class="slotbtns"><button class="minibtn" data-delfriend="' + esc(f.id) + '">删</button></div></div>';
       });
     }
     h += '<div class="hr"></div>';
-    h += rowHTML2('没有服务器，好友之间只能互看名片；想知道对方最新进度，让他重新发一次名片。', 'meta');
+    h += rowHTML2('进度存在公共测试接口上，只要对方点过同步，你刷新就能看到他的最新境界。', 'meta');
     h += '</div></section>';
     h += '<div class="createfoot"><button class="bigbtn ghost" data-m="title">返回</button></div>';
     h += '</div>';
@@ -3719,11 +3858,9 @@ body {
     else if (m === 'settingsBack') { G.screen = G.s ? 'game' : 'title'; render(); window.scrollTo(0, 0); }
     else if (m === 'applyUpdate') { saveAuto(); applyCached(); }
     else if (m === 'friends') { G.screen = 'friends'; render(); window.scrollTo(0, 0); }
-    else if (m === 'copyCard') {
-      if (copyText(myCard())) toast('名片已复制，发给朋友就行');
-      else toast('复制失败，试试手动选文字');
-    }
-    else if (m === 'addFriend') addFriendByCode();
+    else if (m === 'syncMe') { syncMe(); render(); }
+    else if (m === 'refreshFriends') refreshFriends();
+    else if (m === 'addFriend') addFriendBySerial();
     else if (m === 'tour') { startTour(); }
     else if (m === 'testSfx') { if (window.Snd) Snd.test(); }
     else if (m === 'resetVol') { SET.m = 60; SET.s = 65; if (window.Snd) Snd.configure(SET.m, SET.s); saveSettings(); render(); }
