@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.6.0">
+<meta name="wd-version" content="2.6.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -1375,6 +1375,91 @@ body {
       return { story: ['后山有兽迹，你循着找去，捡回两株被踩倒的凝气草。'] };
     });
 
+    add(7, function () {
+      s.me.insight += 10 + Math.round(s.me.attrs.wu * 0.6);
+      WD.addGrow(s, 'wu', 3);
+      return { story: ['夜里有人在对岸弹琴，一曲弹到天明。你听不懂，却记住了那个调子。'] };
+    });
+    add(7, function () {
+      WD.addGrow(s, 'dao', 5);
+      return { story: ['雨打芭蕉，你在檐下站了一个时辰，忽然觉得很多事不必再想。'] };
+    });
+    add(6, function () {
+      WD.addItem(s, 'huichun', 1);
+      return { story: ['山下的药农认得你，硬塞了一枚回春丹，说是谢你上回赶走了野狼。'] };
+    });
+    add(6, function () {
+      s.me.insight += 20;
+      WD.addProg(s, 15);
+      return { story: ['破庙里有块残碑，碑文被人凿去大半。你拓了半夜，倒从残字里读出一点东西。'] };
+    });
+    add(6, function () {
+      var g = 18 + s.me.realm * 8;
+      s.me.stones += g;
+      return { story: ['你替一支商队护了半月路，队主临别塞给你 ' + g + ' 枚灵石。'] };
+    });
+    add(6, function () {
+      s.me.hp = Math.min(s.me.hpMax, s.me.hp + s.me.hpMax * 0.3);
+      s.me.mp = Math.min(s.me.mpMax, s.me.mp + s.me.mpMax * 0.3);
+      return { story: ['大雪封山，你围炉煮了一壶粗茶，身上的旧伤竟松快了些。'] };
+    });
+    add(6, function () {
+      if (Math.random() < 0.5) { WD.addItem(s, 'yujian', 1); return { story: ['剑冢里半截断剑埋在土中，你挖出来，剑柄里还藏着一枚玉简。'] }; }
+      s.me.stones += 25;
+      return { story: ['剑冢的土里翻出几块锈铁，卖给了坊市的铁匠，换了 25 枚灵石。'] };
+    });
+    add(6, function () {
+      s.me.insight += 12;
+      WD.addGrow(s, 'dao', 4);
+      return { story: ['云游道人借你洞府歇了一夜，临走只留下一句：“别急。”'] };
+    });
+    add(5, function () {
+      if (s.me.attrs.dao >= 12 + s.me.realm * 3) {
+        s.me.insight += 25;
+        return { story: ['夜半山鬼在窗外哭。你听着，替它念了一段往生。天亮时，窗外只剩露水。'] };
+      }
+      s.me.statuses.push({ name: '心惊', months: 2 });
+      return { story: ['夜半山鬼在窗外哭。你握剑坐了一夜，天亮时手还在抖。心惊难安。'] };
+    });
+    add(8, function () {
+      return {
+        scene: sc('gold', '落难的修士', [
+          line('山道上躺着个浑身是血的修士，怀里死死抱着个布包。他看见你，先是想笑，又咳出血来。'),
+          meta('布包里露出半截玉牌，成色不差。')
+        ], [
+          opt('A', '救他（功德）', '平和', 'eventMerit', 1),
+          opt('B', '拿走布包（业力 +2，得灵石）', '魔道', 'eventKarmaStones', 2),
+          opt('C', '当作没看见，走', '平和', 'closeScene', null)
+        ])
+      };
+    });
+    add(7, function () {
+      var foe = { name: '井中妖影', r: Math.min(6, s.me.realm), hp: 100 + s.me.realm * 140, atk: 10 + s.me.realm * 11, def: 2 + s.me.realm * 3, loot: ['huichun', 'yujian'] };
+      return {
+        scene: sc('violet', '古井异响', [
+          line('村口那口枯井半夜有水声。村民说井里住着东西，逢年过节要往里丢鸡。'),
+          warn('你若下井，未必能上来。')
+        ], [
+          opt('A', '下井看看（可能遇妖）', '风险', 'cbt', foe),
+          opt('B', '在井口贴一道符，封了', '平和', 'sealWell', null),
+          opt('C', '走', '平和', 'closeScene', null)
+        ])
+      };
+    });
+    add(8, function () {
+      var foe = { name: '醉剑客', r: Math.min(7, s.me.realm + 1), hp: 130 + s.me.realm * 160, atk: 14 + s.me.realm * 13, def: 3 + s.me.realm * 4, loot: ['juqi2', 'yujian'] };
+      return {
+        scene: sc('red', '醉剑客', [
+          line('酒肆里有人拍桌大笑，指你腰间的剑：“小道友，剑是拿来用的，不是拿来挂的。”'),
+          meta('他醉了，剑却没醉。')
+        ], [
+          opt('A', '与他比一场（点到为止）', '风险', 'cbt', foe),
+          opt('B', '请他喝酒（15 灵石）', '平和', 'drinkSword', 15),
+          opt('C', '不理会，走', '平和', 'closeScene', null)
+        ])
+      };
+    });
+
     var total = 0;
     pool.forEach(function (p) { total += p.w; });
     var r = Math.random() * total, acc = 0, chosen = null;
@@ -2034,6 +2119,25 @@ body {
       }
 
       case 'eventKarma': { m.karma += parseInt(arg, 10) || 1; return finish(['你转身离开。身后传来惨叫，你没有回头。业力 +' + arg + '。'], WD.homeScene(s)); }
+      case 'eventKarmaStones': {
+        m.karma += parseInt(arg, 10) || 2;
+        var got = 40 + m.realm * 10;
+        m.stones += got;
+        return finish(['你从他怀里抽出布包。他张了张嘴，没说出话。灵石 +' + got + '，业力 +' + arg + '。'], WD.homeScene(s));
+      }
+      case 'sealWell': {
+        m.insight += 18;
+        WD.addProg(s, 20);
+        return finish(['你在井口贴了道符，又搬石头压住。夜里水声停了，你也说不清里面到底是什么。'], WD.homeScene(s));
+      }
+      case 'drinkSword': {
+        var cost = parseInt(arg, 10) || 15;
+        if (m.stones < cost) return finish(['你摸遍口袋，连一壶酒钱都不够。剑客大笑，替你付了。'], WD.homeScene(s));
+        m.stones -= cost;
+        m.insight += 18;
+        WD.addGrow(s, 'dao', 3);
+        return finish(['你请他喝了三壶。他说了些江湖旧事，临走拍你肩膀：“剑要快，心要慢。”'], WD.homeScene(s));
+      }
       case 'eventMerit': { m.merit += 1; return finish(['你传了讯。三日后宗门执事带人下山，还顺手记了你一功。功德 +1。'], WD.homeScene(s)); }
       case 'payOff': {
         var cost = parseInt(arg, 10) || 100;
@@ -3602,7 +3706,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.6.0';
+  var VERSION = 'v2.6.1';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
