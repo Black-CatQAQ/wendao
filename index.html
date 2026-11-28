@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.24">
+<meta name="wd-version" content="1.7.25">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -583,6 +583,27 @@ body {
       chk: function (s) { return s.me.realm >= 5; }, rw: { stones: 5000 } },
     { id: 'huashen', t: '化神', d: '突破到化神期', h: '化神丹 + 天材 + 雷劫，九州没几个人走到这里',
       chk: function (s) { return s.me.realm >= 6; }, rw: { stones: 10000 } }
+  ];
+
+  D.marketFloors = [
+    { id: 1, name: '一层 · 散修摊', min: 0, desc: '丹药、灵草、低阶符箓与法器',
+      stock: ['juqi', 'huichun', 'ningling', 'jiedu', 'huofu', 'dunfu', 'hufu', 'ningcao', 'huoling', 'feijian', 'lingdun', 'zhuji', 'mijuan'] },
+    { id: 2, name: '二层 · 宝光阁', min: 1, desc: '上品丹药、结晶丹与炼器材料',
+      stock: ['juqi2', 'huichun2', 'qingxin', 'jiejing', 'dimai', 'xuantie', 'bingxin', 'mijuan'] },
+    { id: 3, name: '三层 · 天工坊', min: 2, desc: '结金丹、灵珠与地阶材料',
+      stock: ['jindan', 'chiyan', 'xuanbing', 'leizhu', 'juqi2', 'huichun2'] },
+    { id: 4, name: '四层 · 云顶阁', min: 3, desc: '具灵丹、星尘砂、五行灵珠',
+      stock: ['juling', 'xingchen', 'wuxingzhu', 'xuanbing', 'leizhu'] },
+    { id: 5, name: '五层 · 内库', min: 4, desc: '凝婴丹与天材，寻常修士止步于此',
+      stock: ['yuanying', 'xingchen', 'wuxingzhu', 'leizhu'] },
+    { id: 6, name: '六层 · 天机秘库', min: 5, desc: '化神丹，元婴老怪才上得来',
+      stock: ['huashen', 'xingchen', 'wuxingzhu'] },
+    { id: 7, name: '七层 · 云海楼', min: 6, desc: '悟道丹，凭化神修为才有资格',
+      stock: ['wudao', 'xingchen', 'leizhu'] },
+    { id: 8, name: '八层 · 问道台', min: 7, desc: '羽化丹，悟道之后再见',
+      stock: ['yuhua', 'xingchen'] },
+    { id: 9, name: '九层 · 登仙阁', min: 8, desc: '登仙丹，最后一层，传说中只开过一次',
+      stock: ['dengxian', 'xingchen'] }
   ];
 
   D.daoNames = ['清微', '玄裳', '无咎', '长夜', '守拙', '寒山', '抱一', '闲云', '不归', '拾光', '青芜', '沉舟'];
@@ -1328,22 +1349,45 @@ body {
 
   WD.panelMarket = function (s) {
     var rows = [], opts = [];
-    rows.push(line('天机坊市 · 云栖的铺子。她算账从不出错。'));
+    var m = s.me;
+    rows.push(line('天机坊市 · 九层高塔，一层一重天。'));
+    rows.push(meta('楼梯口有禁制：修为不够，上不去。'));
     rows.push(div());
-    var stock = ['juqi', 'juqi2', 'huichun', 'huichun2', 'ningling', 'jiedu', 'qingxin', 'huofu', 'dunfu', 'hufu', 'zhuji', 'jiejing', 'jindan', 'juling', 'mijuan', 'dimai', 'chiyan', 'leizhu', 'ningcao', 'huoling', 'bingxin', 'feijian', 'lingdun'];
-    stock.forEach(function (id) {
+    D.marketFloors.forEach(function (f, i) {
+      var ok = m.realm >= f.min;
+      rows.push(line(f.name + ' · ' + (ok ? '可入' : '需 ' + D.realms[f.min] + ' 修为') + ' —— ' + f.desc));
+      if (ok) opts.push(opt(String.fromCharCode(65 + i), '上 ' + f.name, null, 'marketFloor', f.id));
+    });
+    opts.push(opt('Z', '返回', null, 'home', null));
+    return sc('gold', '坊市 · 天机', rows, opts);
+  };
+
+  WD.panelMarketFloor = function (s, floorId) {
+    var m = s.me, f = null;
+    D.marketFloors.forEach(function (x) { if (x.id === floorId) f = x; });
+    if (!f) f = D.marketFloors[0];
+    if (m.realm < f.min) {
+      return sc('gold', '坊市 · 禁制', [
+        warn('楼梯口的禁制把你弹了回来：这一层要 ' + D.realms[f.min] + ' 修为。'),
+        line(f.name + ' —— ' + f.desc)
+      ], [opt('Z', '回一楼', null, 'market', null)]);
+    }
+    m.marketFloor = f.id;
+    var rows = [], opts = [];
+    rows.push(line(f.name + ' · ' + f.desc));
+    rows.push(meta('云栖的伙计在柜后打着算盘。'));
+    rows.push(div());
+    f.stock.forEach(function (id) {
       var it = D.items[id];
-      var price = Math.round(it.price * (1 + (Math.random() * 0.1 - 0.05)));
-      var m = s.me;
-      var disc = m.xianzi >= 3 ? 0.9 : 1;
-      price = Math.round(price * disc);
+      if (!it) return;
+      var price = Math.round(it.price * (1 + (Math.random() * 0.1 - 0.05)) * (m.xianzi >= 3 ? 0.9 : 1));
       rows.push(line(it.name + '  ' + price + ' 灵石  ' + it.desc));
       opts.push(opt('买', '购 ' + it.name + '（' + price + '）', null, 'buy', id + ':' + price));
     });
-    opts.push(opt('Z', '返回', null, 'home', null));
+    opts.push(opt('Z', '下楼', null, 'market', null));
     rows.push(div());
-    rows.push(meta('灵石 ' + s.me.stones + ' · 仙姿折扣 ' + (s.me.xianzi >= 3 ? '九折' : '无')));
-    return sc('gold', '坊市', rows, opts);
+    rows.push(meta('灵石 ' + m.stones + ' · 仙姿折扣 ' + (m.xianzi >= 3 ? '九折' : '无')));
+    return sc('gold', '坊市 · ' + f.name, rows, opts);
   };
 
   WD.panelSect = function (s) {
@@ -1461,6 +1505,7 @@ body {
       case 'secretPanel': return { story: [], scene: WD.panelSecret(s) };
       case 'bag': return { story: [], scene: WD.panelBag(s) };
       case 'market': return { story: [], scene: WD.panelMarket(s) };
+      case 'marketFloor': return { story: [], scene: WD.panelMarketFloor(s, parseInt(arg, 10)) };
       case 'sect': return { story: [], scene: WD.panelSect(s) };
       case 'dao': return { story: [], scene: WD.panelDao(s) };
       case 'love': return { story: [], scene: WD.panelLove(s) };
@@ -1581,10 +1626,10 @@ body {
       case 'buy': {
         var parts = String(arg).split(':');
         var id = parts[0], price = parseInt(parts[1], 10) || D.items[id].price;
-        if (m.stones < price) return finish(['你摸遍全身，灵石不够。云栖笑得很客气，把你请了出去。'], WD.panelMarket(s));
+        if (m.stones < price) return finish(['你摸遍全身，灵石不够。伙计笑得很客气，把你请了出去。'], WD.panelMarketFloor(s, m.marketFloor || 1));
         m.stones -= price;
         WD.addItem(s, id, 1);
-        return finish(['你付了 ' + price + ' 灵石，把' + D.items[id].name + '收进乾坤袋。'], WD.panelMarket(s));
+        return finish(['你付了 ' + price + ' 灵石，把' + D.items[id].name + '收进乾坤袋。'], WD.panelMarketFloor(s, m.marketFloor || 1));
       }
       case 'sell': {
         var it = D.items[arg];
@@ -2817,7 +2862,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.24';
+  var VERSION = 'v1.7.25';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
