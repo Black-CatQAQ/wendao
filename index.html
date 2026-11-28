@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.23">
+<meta name="wd-version" content="1.7.24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2572,6 +2572,20 @@ body {
     });
   }
 
+  function sweep(f1, f2, dur, vol) {
+    if (!AC) return;
+    var t = now();
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(sfxGain);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+
   function metal(vol) {
     if (!AC) return;
     var t = now();
@@ -2695,6 +2709,14 @@ body {
     bad: function () { if (!AC) return; drum(80, 0.45, 0.5); swoosh(0.1); },
     hit: function () { if (!AC) return; metal(0.22); drum(110, 0.15, 0.25); },
     sword: function () { if (!AC) return; swoosh(0.18); metal(0.12); },
+    swing: function () { if (!AC) return; swoosh(0.26); },
+    block: function () { if (!AC) return; drum(150, 0.16, 0.32); metal(0.08); },
+    hurt: function () { if (!AC) return; drum(84, 0.3, 0.5); swoosh(0.06); },
+    art: function () {
+      if (!AC) return;
+      sweep(320, 1100, 0.36, 0.16);
+      pluck(1046.5, 0.6, 0.16, null, now() + 0.08);
+    },
     coin: function () { if (!AC) return; pluck(1568, 0.18, 0.18); pluck(2093, 0.22, 0.12, null, now() + 0.07); },
     levelup: function () {
       if (!AC) return;
@@ -2795,7 +2817,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.23';
+  var VERSION = 'v1.7.24';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3400,7 +3422,17 @@ body {
       try {
         if (window.Snd && before) {
           var now2 = G.s;
-          if (now2.ending && !before.ending) Snd.death();
+          if (act === 'combat') {
+            var cmd = String(arg == null ? '' : arg);
+            if (cmd === 'attack') Snd.swing();
+            else if (cmd.indexOf('art:') === 0) Snd.art();
+            else if (cmd === 'defend') Snd.block();
+            else if (cmd === 'pill') Snd.good();
+            else if (cmd === 'observe') Snd.tap();
+            if (now2.me.hp < before.hp - 0.5) setTimeout(function () { try { Snd.hurt(); } catch (e) { } }, 240);
+            if (now2.ending && !before.ending) Snd.death();
+            else if (!now2.combat && before.combat) Snd.victory();
+          } else if (now2.ending && !before.ending) Snd.death();
           else if (now2.me.realm !== before.realm) Snd.levelup();
           else if (now2.combat && !before.combat) Snd.bad();
           else if (!now2.combat && before.combat) Snd.victory();
