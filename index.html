@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.5.3">
+<meta name="wd-version" content="2.5.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -338,7 +338,8 @@ body {
 #app { position: relative; z-index: 1; }
 /* 文字直接压在图上时给一点纸感衬底 */
 .top .brand, .top .tl { text-shadow: 0 1px 6px rgba(251,248,241,.95), 0 0 12px rgba(251,248,241,.9); }
-.storyline, .upline { text-shadow: 0 1px 5px rgba(251,248,241,.9); }
+.story p { text-shadow: 0 1px 5px rgba(251,248,241,.95), 0 0 12px rgba(251,248,241,.9); }
+.brandbig, .brandsub, .tline, .tnote { text-shadow: 0 1px 6px rgba(251,248,241,.95), 0 0 14px rgba(251,248,241,.85); }
 
 
 /* ---------- 启动加载页 ---------- */
@@ -3556,7 +3557,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.5.3';
+  var VERSION = 'v2.5.4';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
