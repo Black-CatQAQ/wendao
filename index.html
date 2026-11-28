@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.22">
+<meta name="wd-version" content="1.7.23">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -1200,6 +1200,7 @@ body {
 
   /* ============ 主界面 ============ */
   WD.homeScene = function (s) {
+    WD.questCheck(s);
     var m = s.me;
     var rows = [];
     rows.push(line('洞府 ' + m.cave.name + ' · 灵气 ' + m.cave.qi + '（修炼 × ' + (WD.qiCoef[m.cave.qi]).toFixed(1) + '）'));
@@ -1233,6 +1234,7 @@ body {
   };
 
   WD.panelQuest = function (s) {
+    WD.questCheck(s);
     var rows = [], opts = [];
     if (!s.q) s.q = { i: 0 };
     var cur = WD.questCurrent(s);
@@ -1464,7 +1466,13 @@ body {
       case 'love': return { story: [], scene: WD.panelLove(s) };
       case 'skill': return { story: [], scene: WD.panelSkill(s) };
       case 'status': return { story: [], scene: null };
-      case 'quest': return { story: [], scene: WD.panelQuest(s) };
+      case 'quest': {
+        var qdone = WD.questCheck(s);
+        var qst = qdone.map(function (q) {
+          return '任务完成：' + q.t + (q.rw.stones ? '，灵石 +' + q.rw.stones : '') + '。';
+        });
+        return { story: qst, scene: WD.panelQuest(s) };
+      }
 
       case 'cultivate': {
         var r1 = WD.tick(s, 1, 'normal');
@@ -2787,7 +2795,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.22';
+  var VERSION = 'v1.7.23';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3452,6 +3460,11 @@ body {
     else if (s.flags && s.flags.ascendPicks) G.scene = WD.ascendScene(s);
     else G.scene = WD.homeScene(s);
     G.story = ['你从「' + slotLabel(key) + '」醒来。'];
+    try {
+      WD.questCheck(s).forEach(function (q) {
+        G.story.push('任务完成：' + q.t + (q.rw.stones ? '，灵石 +' + q.rw.stones : '') + '。');
+      });
+    } catch (e) { }
     saveAuto();
     render();
     window.scrollTo(0, 0);
