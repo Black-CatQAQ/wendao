@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.8.1">
+<meta name="wd-version" content="1.9.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2898,12 +2898,15 @@ body {
     var pw = document.getElementById('acc-pass');
     var user = u ? u.value.trim() : '';
     var pass = pw ? pw.value : '';
+    var nk = document.getElementById('acc-nick');
+    var nick = nk ? nk.value.trim() : '';
     if (!/^[A-Za-z0-9]{4,16}$/.test(user)) { toast('账号要 4-16 位字母或数字'); return; }
     if (!/^[A-Za-z0-9]{6,20}$/.test(pass)) { toast('密码要 6-20 位字母或数字'); return; }
-    var res = httpJson('POST', SYNC_BASE, { type: type, user: user, pass: pass });
+    if (type === 'register' && (nick.length < 2 || nick.length > 12)) { toast('昵称要 2-12 个字'); return; }
+    var res = httpJson('POST', SYNC_BASE, { type: type, user: user, pass: pass, nick: nick });
     if (!res) { toast('连不上服务器'); return; }
     if (!res.ok) { toast(res.error || '失败了'); return; }
-    ACCOUNT = { user: res.user, serial: String(res.serial) };
+    ACCOUNT = { user: res.user, serial: String(res.serial), nick: res.nick || '' };
     SERIAL = ACCOUNT.serial;
     persist('serial', SERIAL);
     saveAccount();
@@ -2990,13 +2993,13 @@ body {
     var st = G.s;
     if (!st) { try { var raw = restore('auto'); if (raw) st = WD.deserialize(raw); } catch (e) { } }
     if (!st || !st.me) return null;
-    return { name: st.me.name, dao: st.me.dao, realm: WD.realmLabel(st), path: st.me.path, t: Date.now() };
+    return { nick: ACCOUNT ? (ACCOUNT.nick || '') : '', name: st.me.name, dao: st.me.dao, realm: WD.realmLabel(st), path: st.me.path, t: Date.now() };
   }
   function cardOf(serial) {
     var o = httpJson('GET', SYNC_BASE + '?serial=' + encodeURIComponent(serial));
     if (o && o.serial) {
       return {
-        name: o.name || '', dao: o.dao || '', realm: o.realm || '', path: o.path || '',
+        nick: o.nick || '', name: o.name || '', dao: o.dao || '', realm: o.realm || '', path: o.path || '',
         t: Date.parse(o.updatedAt) || 0
       };
     }
@@ -3008,7 +3011,7 @@ body {
     var card = myCardData();
     if (!card) { G.cloudMsg = '还没有角色可同步'; return false; }
     var res = httpJson('POST', SYNC_BASE, {
-      serial: SERIAL, name: card.name, dao: card.dao, realm: card.realm, path: card.path
+      serial: SERIAL, nick: card.nick, name: card.name, dao: card.dao, realm: card.realm, path: card.path
     });
     if (!res || !res.ok) {
       var map = cloudDir();
@@ -3204,7 +3207,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.8.1';
+  var VERSION = 'v1.9.0';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3786,10 +3789,12 @@ body {
     if (ACCOUNT) {
       h += '<section class="panel th-jade"><div class="phead">已登录</div><div class="pbody">';
       h += rowHTML2('账号 ' + ACCOUNT.user);
+      h += rowHTML2('昵称 ' + (ACCOUNT.nick || '未设置'));
       h += rowHTML2('序列号 ' + ACCOUNT.serial.slice(0, 4) + ' ' + ACCOUNT.serial.slice(4), 'meta');
       h += '<div class="hr"></div>';
       h += rowHTML2('同一台设备打开会自动登录；换设备用这个账号密码登回来。', 'meta');
       h += '</div><div class="opts">';
+      h += '<button class="opt" data-m="setNick"><span class="num">N</span><span class="txt">设置 / 修改昵称</span></button>';
       h += '<button class="opt" data-m="logout"><span class="num">A</span><span class="txt">退出登录</span></button>';
       h += '<button class="opt" data-m="settingsBack"><span class="num">Z</span><span class="txt">返回</span></button>';
       h += '</div></section>';
@@ -3797,6 +3802,7 @@ body {
       h += '<section class="panel th-jade"><div class="phead">注册 / 登录</div><div class="pbody">';
       h += '<div class="field"><label>账号</label><input id="acc-user" maxlength="16" placeholder="4-16 位字母或数字" autocomplete="off"></div>';
       h += '<div class="field"><label>密码</label><input id="acc-pass" type="password" maxlength="20" placeholder="6-20 位字母或数字" autocomplete="off"></div>';
+      h += '<div class="field"><label>昵称</label><input id="acc-nick" maxlength="12" placeholder="2-12 个字，好友看到的名字" autocomplete="off"></div>';
       h += '<div class="hr"></div>';
       h += rowHTML2('账号名全局唯一，注册后这台设备自动登录。', 'meta');
       h += rowHTML2('账号只解决身份和好友，不存存档；存档仍在本机。', 'meta');
@@ -3828,7 +3834,7 @@ body {
       h += rowHTML2('还没有好友。让对方点一次「同步到线上」，再把他那 8 位数字序列号填进来。', 'meta');
     } else {
       FRIENDS.forEach(function (f) {
-        h += '<div class="slot"><div class="slotinfo">' + esc((f.name || '无名') + ' · ' + (f.dao || '无道号') + ' · ' + (f.realm || '境界未知') + (f.path ? ' · ' + pathName(f.path) : '')) +
+        h += '<div class="slot"><div class="slotinfo">' + esc((f.nick || f.name || '无名') + ' · ' + (f.name || '') + (f.dao ? ' · ' + f.dao : '') + ' · ' + (f.realm || '境界未知') + (f.path ? ' · ' + pathName(f.path) : '')) +
           '<br><span class="meta">' + esc(f.id) + ' · ' + (f.t ? new Date(f.t).toLocaleString() : '未同步') + '</span></div>' +
           '<div class="slotbtns"><button class="minibtn" data-delfriend="' + esc(f.id) + '">删</button></div></div>';
       });
@@ -4030,6 +4036,22 @@ body {
     else if (m === 'applyUpdate') { saveAuto(); applyCached(); }
     else if (m === 'account') { G.accountBack = G.screen; G.screen = 'account'; render(); window.scrollTo(0, 0); }
     else if (m === 'doRegister') { doAuth('register'); }
+    else if (m === 'setNick') {
+      if (!ACCOUNT) return;
+      var nk2 = window.prompt('新的昵称（2-12 个字）', ACCOUNT.nick || '');
+      if (!nk2) return;
+      nk2 = nk2.trim();
+      if (nk2.length < 2 || nk2.length > 12) { toast('昵称要 2-12 个字'); return; }
+      var pw2 = window.prompt('输入账号密码确认');
+      if (!pw2) return;
+      var r2 = httpJson('POST', SYNC_BASE, { type: 'setNick', user: ACCOUNT.user, pass: pw2, nick: nk2 });
+      if (!r2 || !r2.ok) { toast((r2 && r2.error) || '修改失败'); return; }
+      ACCOUNT.nick = r2.nick || nk2;
+      saveAccount();
+      syncMe();
+      toast('昵称已改为 ' + ACCOUNT.nick);
+      render();
+    }
     else if (m === 'doLogin') { doAuth('login'); }
     else if (m === 'logout') {
       if (!window.confirm('退出登录？存档和角色还在本机，不会丢。')) return;
