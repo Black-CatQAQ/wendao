@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.0.0">
+<meta name="wd-version" content="2.0.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3208,7 +3208,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.0.0';
+  var VERSION = 'v2.0.1';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3652,23 +3652,6 @@ body {
     return h;
   }
 
-  var verTaps = 0, verTimer = null;
-  function devSetSerial() {
-    var pass = window.prompt('开发者口令');
-    if (!pass) return;
-    if (pass.trim() !== 'wendao-dev') { toast('口令不对'); return; }
-    var code = window.prompt('新的 8 位序列号（会覆盖当前号，需重新同步）', SERIAL);
-    if (!code) return;
-    code = code.trim();
-    if (!/^\d{8}$/.test(code)) { toast('必须是 8 位数字'); return; }
-    SERIAL = code;
-    persist('serial', SERIAL);
-    drop('cloudId');
-    G.cloudMsg = '序列号已设为 ' + SERIAL + '，记得点一次同步';
-    toast('序列号已设为 ' + SERIAL);
-    render();
-  }
-
   function titleHTML() {
     var auto = metaOf('auto');
     var h = '<div class="titlewrap">';
@@ -3827,7 +3810,6 @@ body {
     h += '<button class="opt" data-m="syncMe"><span class="num">A</span><span class="tag tg-purple">同步</span><span class="txt">把当前进度同步到线上</span></button>';
     h += '<button class="opt" data-m="addFriend"><span class="num">B</span><span class="txt">输入好友序列号，添加好友</span></button>';
     h += '<button class="opt" data-m="refreshFriends"><span class="num">C</span><span class="txt">刷新好友进度</span></button>';
-    h += '<button class="opt" data-m="devSerial"><span class="num">D</span><span class="txt">修改序列号（需开发者口令）</span></button>';
     h += '</div></section>';
 
     if (REQS.length) {
@@ -4086,7 +4068,6 @@ body {
     }
     else if (m === 'syncMe') { syncMe(); render(); }
     else if (m === 'refreshFriends') refreshFriends();
-    else if (m === 'devSerial') devSetSerial();
     else if (m === 'addFriend') addFriendBySerial();
     else if (m === 'tour') { startTour(); }
     else if (m === 'testSfx') { if (window.Snd) Snd.test(); }
@@ -4164,13 +4145,6 @@ body {
     try {
       if (window.Snd && (el.closest('.opt') || el.closest('.cmd') || el.closest('.bigbtn') || el.closest('.chipbtn') || el.closest('.minibtn'))) Snd.tap();
     } catch (e) { }
-    if (el && el.id === 'verText') {
-      verTaps++;
-      clearTimeout(verTimer);
-      verTimer = setTimeout(function () { verTaps = 0; }, 1200);
-      if (verTaps >= 5) { verTaps = 0; devSetSerial(); }
-      return;
-    }
     var reqBtn = el.closest('[data-reqid]');
     if (reqBtn) { answerReq(reqBtn.getAttribute('data-reqid'), reqBtn.getAttribute('data-reqact')); return; }
     var delF = el.closest('[data-delfriend]');
