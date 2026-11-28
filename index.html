@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.3">
+<meta name="wd-version" content="1.7.15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -231,6 +231,35 @@ body {
   margin: 22px 0 8px; font-size: 11.5px; color: #8C8578; letter-spacing: .5px;
 }
 .tlink { color: #6FA698; border-bottom: 1px dashed #6FA698; padding-bottom: 1px; }
+
+.sliderrow { padding: 2px 12px 10px; }
+.sliderrow input[type=range] {
+  width: 100%; -webkit-appearance: none; height: 22px; background: transparent;
+}
+.sliderrow input[type=range]::-webkit-slider-runnable-track {
+  height: 4px; background: #E8E4DC; border-radius: 2px;
+}
+.sliderrow input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+  background: #6FA698; margin-top: -7px; box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+
+/* ---------- 引导 ---------- */
+.tour-hole {
+  position: fixed; z-index: 55; display: none; pointer-events: none;
+  border: 2px solid #C9A45C; border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(30, 26, 20, .55);
+  transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease;
+}
+.tour-tip {
+  position: fixed; z-index: 56; display: none;
+  background: #FBF8F1; border: 1.5px solid #C9A45C; border-radius: 6px;
+  padding: 10px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  font-size: 13px; color: #3F3A34; line-height: 1.55;
+}
+.tt-title { font-weight: 700; color: #2B2620; margin-bottom: 4px; letter-spacing: 1px; }
+.tt-text { color: #4A443B; margin-bottom: 6px; }
+.tt-hint { color: #8C8578; font-size: 11px; }
 
 </style>
 </head>
@@ -2345,6 +2374,252 @@ body {
 
 </script>
 <script>
+/* 问道长生 · 程序化古风配乐与音效 */
+(function (g) {
+  'use strict';
+  var AC = null, master = null, comp = null, musicGain = null, sfxGain = null;
+  var wet = null, dry = null;
+  var unlocked = false, started = false;
+  var cfg = { m: 65, s: 65 };
+  var step = 0, nextT = 0, timer = null;
+
+  function ensure() {
+    if (AC) return AC;
+    var Ctx = g.AudioContext || g.webkitAudioContext;
+    if (!Ctx) return null;
+    try {
+      AC = new Ctx();
+      comp = AC.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.knee.value = 24; comp.ratio.value = 3;
+      comp.connect(AC.destination);
+      master = AC.createGain(); master.gain.value = 0.9; master.connect(comp);
+      musicGain = AC.createGain(); musicGain.gain.value = gainOfMusic(cfg.m);
+      dry = AC.createGain(); dry.gain.value = 0.85;
+      wet = AC.createGain(); wet.gain.value = 0.3;
+      var conv = AC.createConvolver(); conv.buffer = makeIR(2.6, 2.6);
+      musicGain.connect(dry); dry.connect(master);
+      musicGain.connect(conv); conv.connect(wet); wet.connect(master);
+      sfxGain = AC.createGain(); sfxGain.gain.value = gainOfSfx(cfg.s); sfxGain.connect(master);
+    } catch (e) { AC = null; }
+    return AC;
+  }
+  function gainOfMusic(v) { return Math.pow(Math.max(0, Math.min(100, v)) / 100, 0.8) * 1.6; }
+  function gainOfSfx(v) { return Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.1) * 1.0; }
+  function now() { return AC ? AC.currentTime : 0; }
+
+  function makeIR(dur, decay) {
+    var len = Math.floor(AC.sampleRate * dur);
+    var buf = AC.createBuffer(2, len, AC.sampleRate);
+    for (var c = 0; c < 2; c++) {
+      var d = buf.getChannelData(c);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return buf;
+  }
+
+  function noiseBuf(dur) {
+    var len = Math.max(1, Math.floor(AC.sampleRate * dur));
+    var buf = AC.createBuffer(1, len, AC.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    return buf;
+  }
+
+  /* 拨弦 */
+  function pluck(freq, dur, vol, dest, at) {
+    if (!AC) return;
+    var t = at == null ? now() : at;
+    var o = AC.createOscillator(), gg = AC.createGain(), f = AC.createBiquadFilter();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(Math.min(9000, freq * 8), t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(120, freq * 1.6), t + dur);
+    gg.gain.setValueAtTime(0.0001, t);
+    gg.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    gg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(gg); gg.connect(dest || sfxGain);
+    o.start(t); o.stop(t + dur + 0.05);
+
+    var n = AC.createBufferSource(); n.buffer = noiseBuf(0.02);
+    var nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = freq * 3; nf.Q.value = 1.2;
+    var ng = AC.createGain(); ng.gain.value = vol * 0.5;
+    n.connect(nf); nf.connect(ng); ng.connect(dest || sfxGain); n.start(t);
+  }
+
+  function drum(freq, dur, vol, dest, at) {
+    if (!AC) return;
+    var t = at == null ? now() : at;
+    var o = AC.createOscillator(), gg = AC.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.55), t + dur);
+    gg.gain.setValueAtTime(vol, t);
+    gg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gg); gg.connect(dest || sfxGain);
+    o.start(t); o.stop(t + dur + 0.05);
+    var n = AC.createBufferSource(); n.buffer = noiseBuf(0.05);
+    var nf = AC.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 700;
+    var ng = AC.createGain(); ng.gain.value = vol * 0.5;
+    n.connect(nf); nf.connect(ng); ng.connect(dest || sfxGain); n.start(t);
+  }
+
+  function gong(freq, dur, vol, dest, at) {
+    if (!AC) return;
+    var t = at == null ? now() : at;
+    [1, 1.51, 2.13, 2.97, 4.1].forEach(function (p, i) {
+      var o = AC.createOscillator(), gg = AC.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq * p, t);
+      o.frequency.linearRampToValueAtTime(freq * p * 0.985, t + dur);
+      gg.gain.setValueAtTime(0.0001, t);
+      gg.gain.exponentialRampToValueAtTime(vol / (i + 1.6), t + 0.02);
+      gg.gain.exponentialRampToValueAtTime(0.0001, t + dur * (1 - i * 0.12));
+      o.connect(gg); gg.connect(dest || sfxGain);
+      o.start(t); o.stop(t + dur + 0.1);
+    });
+  }
+
+  function metal(vol) {
+    if (!AC) return;
+    var t = now();
+    var n = AC.createBufferSource(); n.buffer = noiseBuf(0.25);
+    var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 2.2;
+    var ng = AC.createGain(); ng.gain.value = vol;
+    n.connect(bp); bp.connect(ng); ng.connect(sfxGain); n.start(t);
+    [2600, 3900, 5200].forEach(function (f, i) {
+      var o = AC.createOscillator(), gg = AC.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      gg.gain.setValueAtTime(0.0001, t);
+      gg.gain.exponentialRampToValueAtTime(vol * (0.5 - i * 0.12), t + 0.005);
+      gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.5 - i * 0.1);
+      o.connect(gg); gg.connect(sfxGain); o.start(t); o.stop(t + 0.7);
+    });
+  }
+
+  function swoosh(vol) {
+    if (!AC) return;
+    var t = now();
+    var n = AC.createBufferSource(); n.buffer = noiseBuf(0.35);
+    var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3;
+    bp.frequency.setValueAtTime(600, t);
+    bp.frequency.exponentialRampToValueAtTime(3800, t + 0.22);
+    var gg = AC.createGain(); gg.gain.setValueAtTime(vol, t);
+    gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    n.connect(bp); bp.connect(gg); gg.connect(sfxGain); n.start(t);
+  }
+
+  /* 和声铺底：每小节三个音的长音 */
+  function padChord(freqs, dur, vol, at) {
+    if (!AC) return;
+    var t = at == null ? now() : at;
+    freqs.forEach(function (f) {
+      var o = AC.createOscillator(), gg = AC.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      gg.gain.setValueAtTime(0.0001, t);
+      gg.gain.exponentialRampToValueAtTime(vol, t + 0.35);
+      gg.gain.setValueAtTime(vol, t + dur - 0.6);
+      gg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(gg); gg.connect(musicGain);
+      o.start(t); o.stop(t + dur + 0.1);
+    });
+  }
+
+  /* 四小节和弦循环：Dm - Bb - F - C */
+  var CHORDS = [
+    { bass: 73.42, notes: [146.83, 174.61, 220.0], top: [293.66, 349.23, 440.0] },
+    { bass: 58.27, notes: [116.54, 146.83, 174.61], top: [233.08, 293.66, 349.23] },
+    { bass: 87.31, notes: [174.61, 220.0, 261.63], top: [349.23, 440.0, 523.25] },
+    { bass: 65.41, notes: [130.81, 164.81, 196.0], top: [261.63, 329.63, 392.0] }
+  ];
+  var STEP = 60 / 84 / 2;      /* 84 BPM 的八分音符 */
+  var ARP = [0, 1, 2, 1, 0, 2, 1, 2];
+
+  function playStep(i, t) {
+    var bar = Math.floor(i / 8) % 4;
+    var pos = i % 8;
+    var ch = CHORDS[bar];
+    var strong = (pos === 0 || pos === 4);
+
+    if (pos === 0) {
+      padChord(ch.notes, STEP * 8 * 0.98, 0.045, t);
+      drum(78, 0.5, 0.22, musicGain, t);
+      pluck(ch.bass, 2.2, 0.38, musicGain, t);
+    }
+    if (pos === 4) drum(96, 0.28, 0.14, musicGain, t);
+
+    var n = ch.notes[ARP[pos] % ch.notes.length];
+    var oct = pos >= 6 ? 2 : 1;
+    pluck(n * oct, strong ? 1.4 : 0.9, strong ? 0.24 : 0.17, musicGain, t);
+
+    if (pos === 2 || pos === 6) pluck(ch.top[1] * 2, 0.4, 0.07, musicGain, t);
+
+    if (pos === 3 && Math.random() < 0.5) pluck(ch.top[2], 1.6, 0.2, musicGain, t);
+    if (pos === 7 && Math.random() < 0.35) pluck(ch.top[0], 1.8, 0.16, musicGain, t);
+
+    if (i % 32 === 0) gong(98, 3.6, 0.1, musicGain, t);
+    if (i % 32 === 16) gong(130.8, 2.8, 0.06, musicGain, t);
+  }
+
+  function schedule() {
+    if (!AC || cfg.m <= 0) return;
+    var t = AC.currentTime;
+    if (nextT < t) nextT = t + 0.05;
+    while (nextT < t + 0.25) {
+      playStep(step, nextT);
+      step++;
+      nextT += STEP;
+    }
+  }
+
+  function startMusic() {
+    if (!ensure() || started) return;
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
+    started = true;
+    step = 0; nextT = AC.currentTime + 0.1;
+    timer = setInterval(schedule, 60);
+    schedule();
+  }
+
+  var Snd = g.Snd = {
+    configure: function (m, s) {
+      cfg.m = m; cfg.s = s;
+      if (AC) {
+        musicGain.gain.value = gainOfMusic(m);
+        sfxGain.gain.value = gainOfSfx(s);
+      }
+      if (unlocked && m > 0) startMusic();
+    },
+    unlock: function () {
+      if (!ensure()) return;
+      if (AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
+      if (unlocked) return;
+      unlocked = true;
+      if (cfg.m > 0) startMusic();
+    },
+    tap: function () { if (!AC) return; pluck(1174, 0.06, 0.12); drum(160, 0.08, 0.15); },
+    page: function () { if (!AC) return; pluck(392, 0.9, 0.28); },
+    good: function () { if (!AC) return; pluck(523.25, 0.8, 0.26); pluck(783.99, 1.1, 0.2, null, now() + 0.12); },
+    bad: function () { if (!AC) return; drum(80, 0.45, 0.5); swoosh(0.1); },
+    hit: function () { if (!AC) return; metal(0.22); drum(110, 0.15, 0.25); },
+    sword: function () { if (!AC) return; swoosh(0.18); metal(0.12); },
+    coin: function () { if (!AC) return; pluck(1568, 0.18, 0.18); pluck(2093, 0.22, 0.12, null, now() + 0.07); },
+    levelup: function () {
+      if (!AC) return;
+      [392, 523.25, 659.25, 783.99].forEach(function (f, i) { pluck(f, 1.4, 0.24, null, now() + i * 0.13); });
+      gong(130, 3.5, 0.12);
+    },
+    victory: function () {
+      if (!AC) return;
+      pluck(523.25, 1.2, 0.24); pluck(659.25, 1.2, 0.2, null, now() + 0.14); pluck(783.99, 1.6, 0.2, null, now() + 0.28);
+    },
+    death: function () { if (!AC) return; gong(82, 4.0, 0.2); drum(60, 1.2, 0.45); },
+    test: function () { if (!AC) return; pluck(523.25, 1.2, 0.3); pluck(783.99, 1.4, 0.22, null, now() + 0.15); }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* 问道长生 · 界面 */
 (function () {
   'use strict';
@@ -2353,9 +2628,81 @@ body {
   var AUTO_KEY = 'wdch_auto_v1';
   var SLOT_KEY = function (i) { return 'wdch_slot_' + i; };
   var NATIVE = (typeof window.NativeStore !== 'undefined') ? window.NativeStore : null;
+  var SET = { m: 60, s: 65 };
+  var TOUR = [
+    { sel: '.cmd[data-cmd="cultivate"]', title: '第一步：修炼', text: '点高亮的「修炼」，打坐一个月。修为就是这么涨的。' },
+    { sel: '.cmd[data-cmd="breakPanel"]', title: '第二步：突破', text: '修为满了就来这里冲关。现在点开看一眼，别真冲上去。' },
+    { sel: '.cmd[data-cmd="map"]', title: '第三步：出门', text: '「地图」能去别处。危险等级比你高很多的地方，去了就是送。' },
+    { sel: '.cmd[data-cmd="love"]', title: '第四步：人情', text: '「情缘」里可以找人说话、送礼。聊天也占一个月，别想一天撩三个。' },
+    { sel: '#freeinput', title: '第五步：自由行动', text: '想做什么都可以在这里写，比如「夜探藏经阁」。' },
+    { sel: '.cmd[data-cmd="save"]', title: '最后：存档', text: '每回合都会自动存，这里还有六个手动档位。点一下就结束引导。' }
+  ];
+  function tourHTML() {
+    if (!G.tour) return '';
+    return '<div class="tour-hole" id="tourHole"></div>' +
+      '<div class="tour-tip" id="tourTip">' +
+      '<div class="tt-title" id="ttTitle"></div>' +
+      '<div class="tt-text" id="ttText"></div>' +
+      '<div class="tt-hint">点高亮的按钮继续 · <span class="tlink" id="tourSkip">跳过</span></div>' +
+      '</div>';
+  }
+  function updateTour() {
+    if (!G.tour) return;
+    var st = TOUR[G.tour.step];
+    var hole = document.getElementById('tourHole');
+    var tip = document.getElementById('tourTip');
+    if (!st || !hole || !tip) return;
+    var el = document.querySelector(st.sel);
+    if (!el) {
+      hole.style.display = 'none'; tip.style.display = 'none';
+      var hh = document.getElementById('tourHole'); if (hh) hh.style.display = 'none';
+      return;
+    }
+    var r = el.getBoundingClientRect(), pad = 6;
+    hole.style.display = 'block';
+    hole.style.left = (r.left - pad) + 'px';
+    hole.style.top = (r.top - pad) + 'px';
+    hole.style.width = (r.width + pad * 2) + 'px';
+    hole.style.height = (r.height + pad * 2) + 'px';
+    document.getElementById('ttTitle').textContent = st.title;
+    document.getElementById('ttText').textContent = st.text;
+    var tw = Math.min(300, window.innerWidth - 24);
+    tip.style.display = 'block';
+    tip.style.width = tw + 'px';
+    tip.style.left = Math.max(12, Math.min(r.left, window.innerWidth - tw - 12)) + 'px';
+    var th = tip.offsetHeight || 100;
+    if (r.top > th + 30) tip.style.top = (r.top - th - 14) + 'px';
+    else tip.style.top = (r.bottom + 14) + 'px';
+  }
+  function finishTour() {
+    G.tour = null;
+    persist('tutorialSeen', '1');
+    toast('引导结束，慢慢玩');
+    setTimeout(updateTour, 0);
+  }
+  function startTour() {
+    if (!G.s) { toast('先进游戏再开引导'); return; }
+    G.tour = { step: 0 };
+    G.screen = 'game';
+    render();
+    setTimeout(updateTour, 30);
+  }
+  function loadSettings() {
+    try {
+      var raw = restore('settings');
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o.m === 'number' && typeof o.s === 'number') {
+          SET.m = o.m; SET.s = o.s;
+          if (!o.v) { SET.m = Math.max(65, SET.m); SET.s = Math.max(65, SET.s); saveSettings(); }
+        }
+      }
+    } catch (e) { }
+  }
+  function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.3';
+  var VERSION = 'v1.7.15';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -2725,7 +3072,9 @@ body {
     G.create = null;
     G.screen = 'game';
     saveAuto();
+    try { if (!restore('tutorialSeen')) G.tour = { step: 0 }; } catch (e) { }
     render();
+    setTimeout(function () { if (G.tour) updateTour(); }, 60);
     window.scrollTo(0, 0);
   }
 
@@ -2733,7 +3082,7 @@ body {
   var CMDS = [
     ['面板', 'status'], ['修炼', 'cultivate'], ['闭关', 'closePanel'], ['突破', 'breakPanel'],
     ['悟道', 'dao'], ['洞府', 'cave'], ['地图', 'map'], ['背包', 'bag'], ['坊市', 'market'],
-    ['宗门', 'sect'], ['技艺', 'skill'], ['情缘', 'love'], ['存档', 'save'], ['帮助', 'help'], ['菜单', 'menu']
+    ['宗门', 'sect'], ['技艺', 'skill'], ['情缘', 'love'], ['存档', 'save'], ['设置', 'settings'], ['帮助', 'help'], ['菜单', 'menu']
   ];
 
   function gameHTML() {
@@ -2795,12 +3144,8 @@ body {
     h += '<button class="bigbtn' + (auto ? ' ghost' : '') + '" data-m="new">新开一世</button>';
     h += '<button class="bigbtn ghost" data-m="load">读取存档</button>';
     h += '<button class="bigbtn ghost" data-m="update">更新 · 内容 ' + CONTENT + '</button>';
+    h += '<button class="bigbtn ghost" data-m="settings">设置 · 声音</button>';
     h += '</div>';
-    var fok = (NATIVE && NATIVE.fileAccess) ? NATIVE.fileAccess() : false;
-    var folderOk = (NATIVE && NATIVE.hasFolder) ? NATIVE.hasFolder() : false;
-    if (NATIVE && !fok && !folderOk) {
-      h += '<div class="tnote">还没开启自动更新 · 点一次授权即可 <span class="tlink" data-m="update">去开启</span></div>';
-    }
     h += '<div class="footnote">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
     h += '</div>';
     return h;
@@ -2824,45 +3169,47 @@ body {
   }
 
   function updateHTML() {
-    var fileOk = (NATIVE && NATIVE.fileAccess) ? NATIVE.fileAccess() : false;
-    var d = updateDetail();
-    var fv = (d && d.state === 'ok') ? d.version : '';
-    var stext = '未检测';
-    if (d) {
-      if (d.state === 'ok') stext = '文件版本 ' + d.version;
-      else if (d.state === 'notfound') stext = '没找到 Download/DSH-Go/问道长生.html';
-      else if (d.state === 'noversion') stext = '文件里没有版本号';
-      else stext = '还没授权访问文件';
-    }
-    var newer = fv && vcmp(fv, CONTENT) > 0;
     var h = '<div class="create">';
     h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">更新</div>';
     h += '<section class="panel th-gold"><div class="phead">版本</div><div class="pbody">';
     h += rowHTML2('当前内容 ' + CONTENT);
-    h += rowHTML2('自动更新 ' + (fileOk ? '已开启' : '未开启'));
-    h += rowHTML2('检测结果 ' + stext, 'meta');
+    h += rowHTML2('自动更新 联网检查（GitHub + jsDelivr 镜像）');
+    h += rowHTML2('状态 ' + (G.remoteMsg || '上次启动时已检查'), 'meta');
     h += '<div class="hr"></div>';
-    if (newer) h += rowHTML2('发现新版本 ' + fv + '：完全退出 App 再打开，就会用上新版。', 'meta');
-    else if (fileOk) h += rowHTML2('已开启：每次启动自动读 Download/DSH-Go/问道长生.html，版本更高就用新版，不用重装。', 'meta');
-    else h += rowHTML2('点一次「开启自动更新」，去系统设置里允许访问文件。之后每次启动自动读新版。', 'meta');
+    h += rowHTML2('每次启动会自动去线上比对版本，发现更高就下载，下次打开生效。断网就用内置版本，不影响玩。', 'meta');
     h += '</div><div class="opts">';
-    if (!fileOk) h += '<button class="opt" data-m="grantFile"><span class="num">A</span><span class="tag tg-purple">推荐</span><span class="txt">开启自动更新（一次授权）</span></button>';
-    h += '<button class="opt" data-m="checkUpdate"><span class="num">B</span><span class="txt">检查更新</span></button>';
+    h += '<button class="opt" data-m="checkUpdate"><span class="num">A</span><span class="txt">立即检查更新</span></button>';
     h += '<button class="opt" data-m="title"><span class="num">Z</span><span class="txt">返回</span></button>';
     h += '</div></section></div>';
     return h;
   }
 
   function doCheckUpdate(manual) {
-    if (!NATIVE || !NATIVE.checkDetail) { if (manual) toast('网页版请直接替换文件'); return; }
-    var d = updateDetail();
-    if (!d) return;
-    if (d.state === 'nofolder') { if (manual) toast('还没开启自动更新'); return; }
-    if (d.state === 'notfound') { if (manual) toast('没找到 Download/DSH-Go/问道长生.html'); return; }
-    if (d.state === 'noversion') { if (manual) toast('这个文件里没有版本号'); return; }
-    if (vcmp(d.version, CONTENT) > 0) toast('发现 ' + d.version + '，重开 App 生效');
-    else if (manual) toast('已是最新（' + CONTENT + '）');
+    if (!NATIVE || !NATIVE.checkRemote) { if (manual) toast('网页版没有联网更新'); return; }
+    if (manual) toast('正在检查…');
+    try { NATIVE.checkRemote(CONTENT); } catch (e) { if (manual) toast('检查失败'); }
   }
+
+  window.onRemoteResult = function (v, msg) {
+    if (v) {
+      G.remoteMsg = '发现新版 ' + v + '，已下载';
+      if (G.screen === 'title' || G.screen === 'update') {
+        toast('发现新版 ' + v + '，正在载入');
+        setTimeout(function () {
+          try {
+            var p = NATIVE.cachedPath ? NATIVE.cachedPath() : '';
+            if (p) location.href = 'file://' + p;
+          } catch (e) { }
+        }, 700);
+      } else {
+        toast('新版 ' + v + ' 已下载，下次打开生效');
+      }
+    } else {
+      G.remoteMsg = msg || '已是最新';
+      if (G.screen === 'update') { render(); }
+      else if (msg && msg !== '已是最新') toast(msg);
+    }
+  };
 
   function saveModalHTML() {
     var h = '<div class="modal"><div class="panel th-gold"><div class="phead">存档</div><div class="pbody">';
@@ -2894,9 +3241,11 @@ body {
     if (G.screen === 'create') h = createHTML();
     else if (G.screen === 'load') h = loadHTML();
     else if (G.screen === 'update') h = updateHTML();
-    else if (G.screen === 'game' && G.s) h = gameHTML() + inputbarHTML() + cmdbarHTML() + (G.overlay === 'save' ? saveModalHTML() : '');
+    else if (G.screen === 'settings') h = settingsHTML();
+    else if (G.screen === 'game' && G.s) h = gameHTML() + inputbarHTML() + cmdbarHTML() + (G.overlay === 'save' ? saveModalHTML() : '') + tourHTML();
     else h = titleHTML();
     app.innerHTML = h;
+    if (G.tour) setTimeout(updateTour, 0);
     if (G.toast) {
       var t = document.createElement('div');
       t.className = 'toast';
@@ -2924,12 +3273,24 @@ body {
       return;
     }
     if (act === 'save') { G.overlay = 'save'; render(); return; }
+    var before = G.s ? { ending: !!G.s.ending, realm: G.s.me.realm, combat: !!G.s.combat, hp: G.s.me.hp } : null;
     try {
       var res = WD.act(G.s, act, arg);
       if (res && res.restart) { doRestart(); return; }
       G.story = (res && res.story) || [];
       G.scene = (res && res.scene) || WD.homeScene(G.s);
       saveAuto();
+      try {
+        if (window.Snd && before) {
+          var now2 = G.s;
+          if (now2.ending && !before.ending) Snd.death();
+          else if (now2.me.realm !== before.realm) Snd.levelup();
+          else if (now2.combat && !before.combat) Snd.bad();
+          else if (!now2.combat && before.combat) Snd.victory();
+          else if (now2.me.hp < before.hp - 5) Snd.bad();
+          else Snd.page();
+        }
+      } catch (e) { }
     } catch (e) {
       G.story = ['天道走神了：' + e.message];
       G.scene = WD.homeScene(G.s);
@@ -2989,7 +3350,12 @@ body {
     else if (m === 'new') newGame();
     else if (m === 'load') { G.screen = 'load'; render(); window.scrollTo(0, 0); }
     else if (m === 'update') { G.screen = 'update'; render(); window.scrollTo(0, 0); }
-    else if (m === 'grantFile') { if (NATIVE && NATIVE.requestFileAccess) { NATIVE.requestFileAccess(); toast('在系统设置里允许访问文件后返回'); } else toast('网页版不可用'); }
+    else if (m === 'settings') { G.screen = 'settings'; render(); window.scrollTo(0, 0); }
+    else if (m === 'settingsBack') { G.screen = G.s ? 'game' : 'title'; render(); window.scrollTo(0, 0); }
+    else if (m === 'tour') { startTour(); }
+    else if (m === 'testSfx') { if (window.Snd) Snd.test(); }
+    else if (m === 'resetVol') { SET.m = 60; SET.s = 65; if (window.Snd) Snd.configure(SET.m, SET.s); saveSettings(); render(); }
+    else if (m === 'testMusic') { if (window.Snd) { Snd.unlock(); Snd.page(); } }
     else if (m === 'checkUpdate') doCheckUpdate(true);
     else if (m === 'clearPatch') {
       if (!window.confirm('清除本地补丁，回到安装包自带版本？存档不受影响。')) return;
@@ -3053,6 +3419,15 @@ body {
   /* ---------- 事件 ---------- */
   document.addEventListener('click', function (ev) {
     var el = ev.target;
+    try { if (window.Snd) Snd.unlock(); } catch (e) { }
+    if (el.id === 'tourSkip') { finishTour(); return; }
+    if (G.tour && TOUR[G.tour.step] && el.closest && el.closest(TOUR[G.tour.step].sel)) {
+      G.tour.step++;
+      if (G.tour.step >= TOUR.length) { finishTour(); return; }
+    }
+    try {
+      if (window.Snd && (el.closest('.opt') || el.closest('.cmd') || el.closest('.bigbtn') || el.closest('.chipbtn') || el.closest('.minibtn'))) Snd.tap();
+    } catch (e) { }
     var mBtn = el.closest('[data-m]');
     if (mBtn) { menuAction(mBtn.getAttribute('data-m')); return; }
     var saveKey = el.closest('[data-savekey]');
@@ -3092,6 +3467,15 @@ body {
       }
     }
     if (t.id === 'c-app') G.create.appearance = t.value;
+    if (t.id === 'vol-music' || t.id === 'vol-sfx') {
+      var v = parseInt(t.value, 10) || 0;
+      if (t.id === 'vol-music') SET.m = v; else SET.s = v;
+      if (window.Snd) Snd.configure(SET.m, SET.s);
+      saveSettings();
+      var lbl = document.getElementById(t.id === 'vol-music' ? 'volm' : 'vols');
+      if (lbl) lbl.textContent = v;
+      if (t.id === 'vol-sfx' && window.Snd) Snd.tap();
+    }
   });
 
   document.addEventListener('submit', function (ev) {
@@ -3129,13 +3513,13 @@ body {
   };
 
   function boot() {
+    loadSettings();
+    try { if (window.Snd) Snd.configure(SET.m, SET.s); } catch (e) { }
     G.noStore = NATIVE ? false : !store('wdch_probe', '1');
     delStore('wdch_probe');
     G.screen = 'title';
     render();
-    setTimeout(function () {
-      try { doCheckUpdate(false); } catch (e) { }
-    }, 900);
+    setTimeout(function () { doCheckUpdate(false); }, 1200);
   }
   boot();
 })();
