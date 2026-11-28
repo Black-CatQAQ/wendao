@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.36">
+<meta name="wd-version" content="1.7.37">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3139,7 +3139,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.36';
+  var VERSION = 'v1.7.37';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3706,6 +3706,7 @@ body {
     h += '<button class="opt" data-m="syncMe"><span class="num">A</span><span class="tag tg-purple">同步</span><span class="txt">把当前进度同步到线上</span></button>';
     h += '<button class="opt" data-m="addFriend"><span class="num">B</span><span class="txt">输入好友序列号，添加好友</span></button>';
     h += '<button class="opt" data-m="refreshFriends"><span class="num">C</span><span class="txt">刷新好友进度</span></button>';
+    h += '<button class="opt" data-m="editSerial"><span class="num">D</span><span class="txt">修改我的序列号</span></button>';
     h += '</div></section>';
 
     h += '<section class="panel th-jade"><div class="phead">好友 · ' + FRIENDS.length + ' 人</div><div class="pbody">';
@@ -3719,7 +3720,7 @@ body {
       });
     }
     h += '<div class="hr"></div>';
-    h += rowHTML2('进度存在公共测试接口上，只要对方点过同步，你刷新就能看到他的最新境界。', 'meta');
+    h += rowHTML2('名片存在腾讯云开发上，只要对方点过同步，你刷新就能看到他的最新境界。', 'meta');
     h += '</div></section>';
     h += '<div class="createfoot"><button class="bigbtn ghost" data-m="friendsBack">返回</button></div>';
     h += '</div>';
@@ -3926,6 +3927,18 @@ body {
     }
     else if (m === 'syncMe') { syncMe(); render(); }
     else if (m === 'refreshFriends') refreshFriends();
+    else if (m === 'editSerial') {
+      var code2 = window.prompt('输入新的 8 位数字序列号（改完要重新同步）：', SERIAL);
+      if (!code2) return;
+      code2 = code2.trim();
+      if (!/^\d{8}$/.test(code2)) { toast('序列号应是 8 位数字'); return; }
+      if (code2 === SERIAL) { toast('没有变化'); return; }
+      SERIAL = code2;
+      persist('serial', SERIAL);
+      drop('cloudId');
+      G.cloudMsg = '序列号已改成 ' + SERIAL + '，记得点一次同步';
+      render();
+    }
     else if (m === 'addFriend') addFriendBySerial();
     else if (m === 'tour') { startTour(); }
     else if (m === 'testSfx') { if (window.Snd) Snd.test(); }
