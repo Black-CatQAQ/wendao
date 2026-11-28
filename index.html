@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.17">
+<meta name="wd-version" content="1.7.18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2702,7 +2702,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.17';
+  var VERSION = 'v1.7.18';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -2889,7 +2889,7 @@ body {
     h += '<div class="brandbig">问道长生</div><div class="brandsub">修仙模拟器 · 高自由 · 全性向 · 会死人</div>';
 
     if (c.step === 1) {
-      h += '<section class="panel th-jade"><div class="phead">创角 · 作者：雾见川</div><div class="pbody">';
+      h += '<section class="panel th-jade"><div class="phead">创角 · 作者：如幻似梦</div><div class="pbody">';
       h += '<div class="field"><label>姓名</label><input id="c-name" maxlength="8" placeholder="你叫什么" value="' + esc(c.name) + '"></div>';
       h += '<div class="field"><label>年龄</label><input id="c-age" type="number" min="16" max="60" value="' + (c.age || 18) + '"></div>';
       h += '<div class="row meta" id="agehint">' + esc(ageText(c.age || 18)) + '</div>';
@@ -2903,7 +2903,7 @@ body {
 
       h += '<div class="createfoot"><button class="bigbtn" data-c="roll">掷骰定命</button>' +
         '<button class="bigbtn ghost" data-c="manual">我想自己挑</button>' +
-        '<div class="footnote">作者：雾见川</div></div>';
+        '<div class="footnote">作者：如幻似梦</div></div>';
     } else if (c.step === 2) {
       var rt2 = rootDef(c.rootId);
       h += '<section class="panel th-jade"><div class="phead">自选 · 灵根</div><div class="pbody">';
@@ -2949,7 +2949,7 @@ body {
 
       h += '<div class="createfoot"><button class="bigbtn ghost" data-c="back">上一步</button>' +
         '<button class="bigbtn" data-c="start">入道 · 开始游戏</button>' +
-        '<div class="footnote">你随时可能死。这不是吓唬你。作者：雾见川</div></div>';
+        '<div class="footnote">你随时可能死。这不是吓唬你。作者：如幻似梦</div></div>';
     } else {
       var origin = D.origins[c.origin - 1];
       var path = null;
@@ -2964,7 +2964,7 @@ body {
         return t ? t.name : id;
       }).join('、') || '无';
 
-      h += '<section class="panel th-jade"><div class="phead">天命已定 · 作者：雾见川</div><div class="pbody">';
+      h += '<section class="panel th-jade"><div class="phead">天命已定 · 作者：如幻似梦</div><div class="pbody">';
       var ab = WD.ageBonus(c.age);
       h += rowHTML2('道号 ' + c.dao + ' · ' + c.name + ' · ' + c.gender + ' · ' + c.age + ' 岁 · 仙姿 ' + D.xianzi[c.xianzi]);
       h += rowHTML2('年龄 ' + c.age + ' 岁 · ' + ab.tag + ' · 余寿 ' + (100 - c.age) + ' 年', 'meta');
@@ -2993,7 +2993,7 @@ body {
       h += '<div class="createfoot"><button class="bigbtn" data-c="start">就此入道</button>' +
         '<button class="bigbtn ghost" data-c="roll">重掷一次</button>' +
         '<button class="bigbtn ghost" data-c="manual">我要自己改</button>' +
-        '<div class="footnote">作者：雾见川</div></div>';
+        '<div class="footnote">作者：如幻似梦</div></div>';
     }
     h += '</div>';
     return h;
@@ -3133,7 +3133,7 @@ body {
     var h = '<div class="titlewrap">';
     h += '<div class="tseal">道</div>';
     h += '<div class="brandbig">问道长生</div>';
-    h += '<div class="brandsub">修仙模拟器 · 作者：雾见川</div>';
+    h += '<div class="brandsub">修仙模拟器 · 作者：如幻似梦</div>';
     h += '<div class="tline">九州灵气将醒，千年潮汐未至。</div>';
     h += '<div class="tbtns">';
     if (auto) {
