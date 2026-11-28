@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.1.1">
+<meta name="wd-version" content="2.1.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -271,9 +271,11 @@ body {
 .ubtn { background: #C9A45C; color: #fff; padding: 4px 11px; border-radius: 12px; font-size: 12px; flex: none; }
 
 /* ---------- 插画 ---------- */
-.panel-art { height: 52px; background: #FDFBF6; border-bottom: 1px solid rgba(0,0,0,.05); overflow: hidden; }
+.panel-art { position: relative; height: 52px; background: #FDFBF6; border-bottom: 1px solid rgba(0,0,0,.05); overflow: hidden; }
+.panel-art svg { display: block; width: 100%; height: 100%; }
 .statuswrap .panel-art { height: 38px; opacity: .7; }
-.title-art { width: 100%; max-width: 320px; height: 72px; margin: 6px 0 4px; opacity: .85; }
+.title-art { width: 100%; max-width: 340px; height: 88px; margin: 8px 0 14px; opacity: .9; overflow: hidden; border-radius: 10px; }
+.title-art svg { display: block; width: 100%; height: 100%; }
 
 /* ---------- 物品与头像 ---------- */
 .itemrow { display: flex; gap: 9px; align-items: flex-start; padding: 4px 12px; }
@@ -3243,7 +3245,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.1.1';
+  var VERSION = 'v2.1.2';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
