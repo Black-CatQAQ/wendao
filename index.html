@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.40">
+<meta name="wd-version" content="1.7.41">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3169,7 +3169,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.40';
+  var VERSION = 'v1.7.41';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3612,6 +3612,23 @@ body {
     return h;
   }
 
+  var verTaps = 0, verTimer = null;
+  function devSetSerial() {
+    var pass = window.prompt('开发者口令');
+    if (!pass) return;
+    if (pass.trim() !== 'wendao-dev') { toast('口令不对'); return; }
+    var code = window.prompt('新的 8 位序列号（会覆盖当前号，需重新同步）', SERIAL);
+    if (!code) return;
+    code = code.trim();
+    if (!/^\d{8}$/.test(code)) { toast('必须是 8 位数字'); return; }
+    SERIAL = code;
+    persist('serial', SERIAL);
+    drop('cloudId');
+    G.cloudMsg = '序列号已设为 ' + SERIAL + '，记得点一次同步';
+    toast('序列号已设为 ' + SERIAL);
+    render();
+  }
+
   function titleHTML() {
     var auto = metaOf('auto');
     var h = '<div class="titlewrap">';
@@ -3632,7 +3649,7 @@ body {
     h += '<button class="bigbtn ghost" data-m="settings">设置 · 声音</button>';
     h += '</div>';
     h += '<div class="tnote"><span class="tlink" data-m="friends">好友' + (FRIENDS.length ? ' ' + FRIENDS.length + ' 人' : '') + '</span></div>';
-    h += '<div class="footnote">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
+    h += '<div class="footnote" id="verText">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
     if (G.remoteMsg) h += '<div class="tnote">更新：' + esc(G.remoteMsg) + '</div>';
     h += '</div>';
     return h;
@@ -4033,6 +4050,13 @@ body {
     try {
       if (window.Snd && (el.closest('.opt') || el.closest('.cmd') || el.closest('.bigbtn') || el.closest('.chipbtn') || el.closest('.minibtn'))) Snd.tap();
     } catch (e) { }
+    if (el && el.id === 'verText') {
+      verTaps++;
+      clearTimeout(verTimer);
+      verTimer = setTimeout(function () { verTaps = 0; }, 1200);
+      if (verTaps >= 5) { verTaps = 0; devSetSerial(); }
+      return;
+    }
     var delF = el.closest('[data-delfriend]');
     if (delF) {
       var fid = delF.getAttribute('data-delfriend');
