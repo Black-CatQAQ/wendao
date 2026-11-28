@@ -1,0 +1,3145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF8F1">
+<meta name="wd-version" content="1.7.3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>问道长生 · 修仙模拟器</title>
+<style>
+/* 问道长生 · 宣纸白底 · 五行配色 */
+:root {
+  --paper: #FBF8F1;
+  --ink: #3F3A34;
+  --grey: #8C8578;
+  --gold: #C9A45C;
+  --barbg: #E8E4DC;
+  --line: #E6DFCE;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #F1ECE1;
+  background-image: radial-gradient(rgba(120, 100, 60, .05) 1px, transparent 1px);
+  background-size: 14px 14px;
+  color: var(--ink);
+  font-family: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", Georgia, "PingFang SC", serif;
+  font-size: 15px;
+  line-height: 1.6;
+  padding-bottom: 136px;
+  -webkit-font-smoothing: antialiased;
+}
+#app { max-width: 560px; margin: 0 auto; padding: 8px 12px 0; }
+
+/* ---------- 顶部 ---------- */
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 2px 2px; }
+.brand { font-size: 19px; font-weight: 700; letter-spacing: 5px; color: #3F3A34; }
+.tl { font-size: 10.5px; color: #9A9284; letter-spacing: .5px; text-align: right; line-height: 1.35; }
+
+.story { margin: 8px 2px 4px; }
+.story p { margin: 5px 0; font-size: 14px; line-height: 1.75; text-indent: 2em; color: #4A443B; }
+
+/* ---------- 面板 ---------- */
+.panel {
+  --th: #6FA698;
+  border: 1.5px solid var(--th);
+  border-radius: 4px;
+  background: var(--paper);
+  margin: 12px 0;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(90, 70, 30, .07);
+}
+.phead {
+  background: var(--th);
+  color: #fff;
+  padding: 8px 12px;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.45;
+}
+.pbody { padding: 6px 0 8px; }
+.row { padding: 3px 12px; font-size: 13.5px; color: var(--ink); line-height: 1.55; }
+.row.meta { color: var(--grey); font-size: 11.5px; line-height: 1.55; }
+.row.warn { color: #C05F55; font-weight: 700; font-size: 13px; }
+.hr { height: 1px; background: linear-gradient(90deg, transparent, rgba(201, 164, 92, .6), transparent); margin: 6px 10px; }
+
+/* 进度条 */
+.barrow { display: flex; align-items: center; gap: 8px; padding-top: 2px; padding-bottom: 2px; }
+.barrow .bl { flex: none; color: #7A7364; font-size: 11.5px; white-space: nowrap; }
+.track { flex: 1; height: 8px; background: var(--barbg); border-radius: 2px; overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 2px; transition: width .25s ease; }
+.barrow .bv { flex: none; min-width: 3.4em; text-align: right; color: #8C8578; font-size: 10.5px; }
+
+/* 色块 */
+.chips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.chip { color: #fff; font-size: 10.5px; padding: 1px 6px; border-radius: 2px; letter-spacing: 1px; }
+
+/* 选项 */
+.opts { border-top: 1px solid #EDE7DA; background: #FCFAF5; }
+.opt {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  background: none; border: 0; border-bottom: 1px dashed #E8E2D4;
+  padding: 10px 12px; font-family: inherit; font-size: 13.5px; color: var(--ink);
+  text-align: left; cursor: pointer; line-height: 1.4;
+}
+.opt:last-child { border-bottom: 0; }
+.opt:active { background: #F3EEE1; }
+.opt.on { background: #F0EBDE; box-shadow: inset 3px 0 0 var(--th); }
+.num {
+  flex: none; width: 22px; height: 22px; line-height: 22px; text-align: center;
+  background: var(--th); color: #fff; font-size: 11.5px; border-radius: 3px; font-weight: 700;
+}
+.tag { flex: none; color: #fff; font-size: 10.5px; padding: 1px 6px; border-radius: 2px; letter-spacing: .5px; }
+.tg-jade { background: #6FA698; }
+.tg-purple { background: #A98FD9; }
+.tg-red { background: #C05F55; }
+.tg-pink { background: #D88FA5; }
+.tg-violet { background: #8B6FA8; }
+.txt { flex: 1; }
+
+/* 主题色 */
+.th-jade { --th: #6FA698; }
+.th-violet { --th: #8B6FA8; }
+.th-red { --th: #C4675C; }
+.th-pink { --th: #D88FA5; }
+.th-purple { --th: #A98FD9; }
+.th-gold { --th: #C9A45C; }
+.th-sky { --th: #7FA8C9; }
+.th-bamboo { --th: #8FBFA0; }
+
+.statuswrap .panel { box-shadow: none; }
+.statuswrap .panel .phead { font-size: 13px; }
+
+/* ---------- 指令条 ---------- */
+.cmdbar {
+  position: fixed; left: 0; right: 0; bottom: 55px; z-index: 20;
+  display: flex; gap: 6px; overflow-x: auto; padding: 7px 10px;
+  background: rgba(251, 248, 241, .96);
+  border-top: 1px solid var(--line);
+  max-width: 560px; margin: 0 auto;
+  scrollbar-width: none;
+}
+.cmdbar::-webkit-scrollbar { display: none; }
+.cmd {
+  flex: none; border: 1px solid #DCD3BF; background: #fff; color: #6B6459;
+  font-family: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 14px;
+}
+.cmd:active { background: #EFE9DA; }
+
+.inputbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21;
+  display: flex; gap: 8px; padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  background: #FBF8F1; border-top: 1px solid var(--line);
+  max-width: 560px; margin: 0 auto;
+}
+.inputbar input {
+  flex: 1; min-width: 0; border: 1px solid #DCD3BF; border-radius: 18px;
+  padding: 9px 13px; font-family: inherit; font-size: 13.5px; background: #fff;
+  color: var(--ink); outline: none;
+}
+.inputbar input:focus { border-color: #6FA698; box-shadow: 0 0 0 3px rgba(111, 166, 152, .12); }
+.inputbar button {
+  flex: none; border: 0; background: #6FA698; color: #fff; border-radius: 18px;
+  padding: 0 17px; font-family: inherit; font-size: 14px; letter-spacing: 2px;
+}
+
+/* ---------- 创角 ---------- */
+.brandbig { text-align: center; font-size: 32px; letter-spacing: 10px; color: #3F3A34; margin: 26px 0 6px; font-weight: 700; }
+.brandsub { text-align: center; color: #8C8578; font-size: 11.5px; letter-spacing: 2px; margin-bottom: 8px; }
+.field { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.field label { width: 2.8em; flex: none; color: #8C8578; font-size: 12.5px; }
+.field input {
+  flex: 1; min-width: 0; border: 1px solid #DED5C1; background: #fff; border-radius: 3px;
+  padding: 7px 9px; font-family: inherit; font-size: 14px; outline: none; color: var(--ink);
+}
+.field input:focus { border-color: #6FA698; }
+.hint { flex: none; color: #9A9284; font-size: 10.5px; }
+.chipline { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 12px 8px; }
+.chipbtn {
+  border: 1px solid #DED5C1; background: #fff; border-radius: 14px; padding: 5px 13px;
+  font-family: inherit; font-size: 13px; color: #5C564C;
+}
+.chipbtn.on { background: #6FA698; border-color: #6FA698; color: #fff; }
+.elchip {
+  border: 1px solid #DED5C1; background: #fff; border-radius: 3px; padding: 4px 13px;
+  font-size: 14px; font-family: inherit; color: #5C564C;
+}
+.elchip.on { background: var(--ec); border-color: var(--ec); color: #fff; }
+.attrrow { display: flex; align-items: center; gap: 8px; padding: 3px 12px; }
+.an { width: 2.6em; flex: none; font-size: 13.5px; }
+.rbtn {
+  width: 26px; height: 26px; flex: none; border: 1px solid #DED5C1; background: #fff;
+  border-radius: 3px; font-size: 15px; color: #6B6459; line-height: 1; padding: 0;
+}
+.rbtn:active { background: #EFE9DA; }
+.av { width: 2em; text-align: center; font-weight: 700; flex: none; }
+.ad { flex: 1; color: #9A9284; font-size: 10.5px; }
+.createfoot { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 26px; }
+.bigbtn {
+  border: 0; background: #6FA698; color: #fff; font-family: inherit; font-size: 16px;
+  padding: 13px; border-radius: 4px; letter-spacing: 4px;
+}
+.bigbtn:active { filter: brightness(.94); }
+.bigbtn.ghost { background: #fff; color: #6B6459; border: 1px solid #DED5C1; }
+.footnote { text-align: center; color: #9A9284; font-size: 10.5px; letter-spacing: 1px; }
+
+/* ---------- 弹层 ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 40; background: rgba(43, 38, 32, .45);
+  display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto;
+}
+.modal .panel { margin: 0; width: 100%; max-width: 470px; }
+.slot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px dashed #E8E2D4; }
+.slotinfo { flex: 1; font-size: 11.5px; color: #6B6459; }
+.slotbtns { display: flex; gap: 6px; }
+.minibtn {
+  border: 1px solid #DED5C1; background: #fff; border-radius: 3px; padding: 4px 11px;
+  font-family: inherit; font-size: 12px; color: #5C564C;
+}
+.minibtn:active { background: #EFE9DA; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%);
+  background: rgba(43, 38, 32, .9); color: #fff; padding: 8px 18px; border-radius: 18px;
+  font-size: 13px; z-index: 60; white-space: nowrap;
+}
+
+.gap { height: 8px; }
+
+/* ---------- 主菜单 ---------- */
+.titlewrap {
+  min-height: 80vh; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 24px 12px 40px; text-align: center;
+}
+.tseal {
+  width: 86px; height: 86px; line-height: 86px; border-radius: 10px;
+  background: #C4675C; color: #FBF8F1; font-size: 46px; font-weight: 700;
+  box-shadow: 0 4px 16px rgba(196, 103, 92, .35);
+  border: 3px solid rgba(251, 248, 241, .35); margin-bottom: 20px;
+}
+.tline { color: #8C8578; font-size: 12px; letter-spacing: 3px; margin: 6px 0 30px; }
+.tbtns { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 10px; }
+.bigbtn[disabled] { opacity: .4; }
+.slot:last-child { border-bottom: 0; }
+.modal .pbody { max-height: 62vh; overflow: auto; }
+.slotinfo { line-height: 1.35; }
+
+.tnote {
+  margin: 22px 0 8px; font-size: 11.5px; color: #8C8578; letter-spacing: .5px;
+}
+.tlink { color: #6FA698; border-bottom: 1px dashed #6FA698; padding-bottom: 1px; }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* 问道长生 · 数据表 */
+(function (g) {
+  'use strict';
+  var WD = g.WD = g.WD || {};
+  var D = WD.data = {};
+
+  D.realms = ['炼气', '筑基', '结晶', '金丹', '具灵', '元婴', '化神', '悟道', '羽化', '登仙'];
+  D.subs = ['初期', '中期', '后期', '圆满'];
+  D.lifeSpan = [100, 200, 300, 500, 800, 1200, 2000, 5000, 10000, 50000];
+  D.baseGain = [10, 9, 8, 7, 6, 5, 4, 3, 3, 3];
+  D.realmNeed = [100, 600, 1500, 3000, 6000, 12000, 24000, 48000, 96000, 200000];
+  D.subMul = [1, 1.25, 1.5, 2];
+  D.breakBase = [0.80, 0.62, 0.52, 0.42, 0.34, 0.27, 0.20, 0.14, 0.09];
+  D.xianzi = ['凡姿', '清秀', '出众', '超凡', '仙姿'];
+
+  D.c = {
+    jade: '#6FA698', violet: '#8B6FA8', red: '#C4675C', pink: '#D88FA5', purple: '#A98FD9',
+    gold: '#C9A45C', sky: '#7FA8C9', bamboo: '#8FBFA0', ink: '#3F3A34', grey: '#8C8578',
+    dark: '#2B2620', paper: '#FBF8F1', warnBg: '#FBEDE9', mystic: '#F5EFF9', loveBg: '#FAEFF3',
+    barbg: '#E8E4DC', hp: '#C05F55', mp: '#5E8FAE', prog: '#A87E2E', life: '#5C8C6E',
+    stone: '#A87E2E', merit: '#6BA38E', karma: '#8E8578', love: '#D88FA5'
+  };
+
+  D.elColor = {
+    金: '#C9A45C', 木: '#6BA38E', 水: '#5E8FAE', 火: '#C05F55', 土: '#B08A4E',
+    雷: '#8B6FA8', 风: '#7F9C9C', 冰: '#7FA8C9', 阴: '#6E6A8E', 阳: '#C08A4E'
+  };
+  D.elWuXing = ['金', '木', '水', '火', '土'];
+  D.elBianYi = ['雷', '风', '冰', '阴', '阳'];
+  D.ke = { 金: '木', 木: '土', 土: '水', 水: '火', 火: '金' };
+
+  D.origins = [
+    { id: 1, name: '农家子', desc: '道心 +2，无依无靠', mods: { dao: 2 } },
+    { id: 2, name: '猎户之后', desc: '气血上限 +20，熟识山林', mods: { hp: 20 } },
+    { id: 3, name: '商贾之家', desc: '灵石 +300，仙缘 +1', mods: { yuan: 1, stones: 300 } },
+    { id: 4, name: '官宦子弟', desc: '声望 +20，可走大夏国师线', mods: { fame: 20 } },
+    { id: 5, name: '将门之后', desc: '道心 +1，悟性 +1', mods: { dao: 1, wu: 1 } },
+    { id: 6, name: '没落世家', desc: '携先祖残卷（随机玄阶功法）', mods: { tech: '玄' } },
+    { id: 7, name: '市井孤儿', desc: '遁速 +2，三教九流皆识', mods: { dun: 2 } },
+    { id: 8, name: '书香门第', desc: '悟性 +3，过目不忘', mods: { wu: 3 } },
+    { id: 9, name: '方外遗孤', desc: '资质 +2，无牵无挂', mods: { zi: 2 } },
+    { id: 10, name: '妖族后裔', desc: '半妖之身，须过仙缘判定', mods: { yuan: 2 }, rare: true }
+  ];
+
+  D.paths = [
+    { id: 'A', name: '问道飞升', desc: '自创功法，参悟天机，寻飞升之路', hook: '藏经阁顶层有一卷无名残页，据说记着一条没人走通的路。' },
+    { id: 'B', name: '逍遥长生', desc: '护住所爱之人，渡百年千年', hook: '你怕的不是死，是比在乎的人先走。' },
+    { id: 'C', name: '快意恩仇', desc: '血亲旧怨，寻仇亦被仇寻', hook: '你记得那夜的火光，也记得仇人的脸。' },
+    { id: 'D', name: '守护所爱', desc: '某位挚友或道侣身负隐疾、寿元大限', hook: '有人正在等你回去，而他的时间不多了。' },
+    { id: 'E', name: '问鼎天下', desc: '从外门弟子爬到一宗之主，乃至一州霸主', hook: '青岳太小，容不下你的野心。' },
+    { id: 'F', name: '随心所欲', desc: '散修一场，全凭机缘', hook: '你没有目标，这本身就是最大的自由。' }
+  ];
+
+  D.rootTypes = [
+    { id: 'tian', name: '天灵根', n: 1, max: 1, coef: 2.0, desc: '单系，万中无一，修炼极快' },
+    { id: 'di', name: '地灵根', n: 2, max: 2, coef: 1.6, desc: '双系，主次分明' },
+    { id: 'zhen', name: '真灵根', n: 3, max: 3, coef: 1.3, desc: '三系，均衡' },
+    { id: 'wei', name: '伪灵根', n: 4, max: 5, coef: 1.0, desc: '四五系，杂而不精，可修多系' },
+    { id: 'bian', name: '变异灵根', n: 1, max: 1, coef: 1.8, desc: '雷风冰阴阳，机缘所得' }
+  ];
+
+  D.physiques = [
+    { id: 'dao', name: '先天道体', desc: '修炼速度 +50%', cult: 1.5 },
+    { id: 'jian', name: '剑灵体', desc: '剑系威力 +30%，易悟剑意', sword: 1.3 },
+    { id: 'jiuyang', name: '九阳圣体', desc: '火系威力 +30%，气血上限 +30', cult: 1.0, el: { 火: 1.3 }, hp: 30 },
+    { id: 'bingpo', name: '冰魄灵体', desc: '冰系威力 +30%', el: { 冰: 1.3 } },
+    { id: 'xuanyin', name: '玄阴体', desc: '双修收益 +50%，灵力上限 +20', dual: 1.5, mp: 20 },
+    { id: 'chunyang', name: '纯阳体', desc: '双修收益 +50%，气血上限 +20', dual: 1.5, hp: 20 },
+    { id: 'hundun', name: '混沌体', desc: '五行皆通，修炼 +20%（传说）', cult: 1.2, all: true },
+    { id: 'fan', name: '凡体', desc: '无特殊之处', none: true }
+  ];
+
+  D.talents = [
+    { id: 'cong', name: '天资聪颖', desc: '资质 +3', mods: { zi: 3 } },
+    { id: 'guomu', name: '过目不忘', desc: '悟性 +3', mods: { wu: 3 } },
+    { id: 'shenqing', name: '身轻如燕', desc: '遁速 +3', mods: { dun: 3 } },
+    { id: 'tianDao', name: '天生道心', desc: '道心 +3', mods: { dao: 3 } },
+    { id: 'qiyun', name: '气运加身', desc: '仙缘 +3', mods: { yuan: 3 } },
+    { id: 'shenshi', name: '神识过人', desc: '神识 +3', mods: { shi: 3 } },
+    { id: 'baimai', name: '百脉俱通', desc: '灵力上限 +50', mp: 50 },
+    { id: 'gangjin', name: '钢筋铁骨', desc: '气血上限 +80', hp: 80 },
+    { id: 'yaoli', name: '药理通神', desc: '炼丹 +1 级', alchemy: 1 },
+    { id: 'taohua', name: '桃花运', desc: '初始好感 +20%', love: 0.2 },
+    { id: 'tiruo', name: '体弱多病', desc: '气血上限 -50，天赋点 +2', hp: -50, pts: 2 }
+  ];
+
+  D.attrs = [
+    { k: 'zi', name: '资质', desc: '每点修炼 +5%' },
+    { k: 'wu', name: '悟性', desc: '参悟、顿悟、破境' },
+    { k: 'shi', name: '神识', desc: '探查、炼丹、幻抗' },
+    { k: 'dun', name: '遁速', desc: '先手、逃命' },
+    { k: 'dao', name: '道心', desc: '心魔、心境、突破' },
+    { k: 'yuan', name: '仙缘', desc: '奇遇、气运、暴击' }
+  ];
+
+  /* ---------------- 物品 ---------------- */
+  D.items = {};
+  function it(id, name, type, price, desc, extra) {
+    var o = { id: id, name: name, type: type, price: price, desc: desc };
+    if (extra) for (var k in extra) o[k] = extra[k];
+    D.items[id] = o;
+  }
+
+  it('juqi', '聚气丹', '丹药', 20, '服下修为 +30', { use: { prog: 30 } });
+  it('juqi2', '上品聚气丹', '丹药', 70, '服下修为 +110', { use: { prog: 110 } });
+  it('huichun', '回春丹', '丹药', 35, '气血 +40', { use: { hp: 40 } });
+  it('huichun2', '九转回春丹', '丹药', 150, '气血 +140，可化重伤', { use: { hp: 140, cure: '重伤' } });
+  it('ningling', '凝灵丹', '丹药', 30, '灵力 +40', { use: { mp: 40 } });
+  it('jiedu', '解毒丹', '丹药', 40, '解百毒', { use: { cure: '中毒' } });
+  it('qingxin', '清心丹', '丹药', 50, '压下心魔，道心暂振', { use: { calm: 1 } });
+  it('zhuji', '筑基丹', '突破丹', 500, '人道筑基所需', { rank: 0 });
+  it('jiejing', '结晶丹', '突破丹', 1800, '人道结晶所需', { rank: 1 });
+  it('jindan', '结金丹', '突破丹', 5000, '人道结丹所需', { rank: 2 });
+  it('juling', '具灵丹', '突破丹', 12000, '人道具灵所需', { rank: 3 });
+  it('yuanying', '凝婴丹', '突破丹', 30000, '人道凝婴所需', { rank: 4 });
+  it('huashen', '化神丹', '突破丹', 70000, '人道化神所需', { rank: 5 });
+  it('wudao', '悟道丹', '突破丹', 160000, '人道悟道所需', { rank: 6 });
+  it('yuhua', '羽化丹', '突破丹', 350000, '人道羽化所需', { rank: 7 });
+  it('dengxian', '登仙丹', '突破丹', 800000, '人道登仙所需', { rank: 8 });
+  it('mijuan', '功法残卷', '功法', 800, '参悟可得一门玄阶功法', { learn: '玄' });
+  it('dimai', '地髓乳', '天材', 800, '地道筑基之宝', { mat: 0 });
+  it('chiyan', '赤炎晶', '天材', 2400, '地道结丹之宝', { mat: 1 });
+  it('xuanbing', '玄冰髓', '天材', 7000, '地道凝婴之宝', { mat: 2 });
+  it('xingchen', '星尘砂', '天材', 16000, '地道化神之宝', { mat: 3 });
+  it('leizhu', '雷灵珠', '灵珠', 2500, '天道破境引雷之物', { bead: 1 });
+  it('wuxingzhu', '五行灵珠', '灵珠', 2500, '天道破境之引', { bead: 1 });
+  it('ningcao', '凝气草', '灵草', 12, '炼丹材料');
+  it('huoling', '火灵芝', '灵草', 42, '炼丹材料');
+  it('bingxin', '冰心莲', '灵草', 65, '炼丹材料');
+  it('xuantie', '玄铁', '材料', 80, '炼器材料');
+  it('huofu', '烈火符', '符箓', 25, '战中造成火伤', { combat: { dmg: 28 } });
+  it('dunfu', '神行符', '符箓', 45, '战中必能脱身', { combat: { escape: 1 } });
+  it('hufu', '金刚符', '符箓', 30, '战中减伤三成', { combat: { shield: 1 } });
+  it('feijian', '青锋剑', '法宝', 300, '攻 +8', { atk: 8 });
+  it('lingdun', '玄龟盾', '法宝', 360, '防 +8', { def: 8 });
+  it('yujian', '神秘玉简', '杂物', 0, '似有玄机，可参悟', { mystery: 1 });
+  it('lingguo', '朱果', '丹药', 80, '修为 +80，气血 +20', { use: { prog: 80, hp: 20 } });
+  it('yaowang', '药王令', '杂物', 0, '药王谷的信物，可求一次救命', { lifeSave: 1 });
+
+  /* ---------------- 功法 ---------------- */
+  D.techs = {
+    juqi: { name: '聚气诀', rank: '黄阶', coef: 1.0, desc: '入门内功，修炼 +0%' },
+    changchun: { name: '长春功', rank: '玄阶', coef: 1.3, desc: '修炼 +30%，气血自复', hpRegen: 2 },
+    liuhuo: { name: '流火真经', rank: '玄阶', coef: 1.3, el: '火', desc: '火系修炼 +30%' },
+    bingxin: { name: '冰心诀', rank: '玄阶', coef: 1.3, el: '冰', desc: '冰系修炼 +30%，道心 +1' },
+    xuanjian: { name: '玄元剑经', rank: '地阶', coef: 1.7, el: '金', desc: '剑道修炼 +70%' },
+    taixu: { name: '太虚剑典', rank: '天阶', coef: 2.2, el: '金', desc: '剑系大成' },
+    hongmeng: { name: '鸿蒙紫气诀', rank: '仙阶', coef: 3.0, desc: '万法归宗，须天道机缘' }
+  };
+  D.techByRank = { 黄: ['juqi'], 玄: ['changchun', 'liuhuo', 'bingxin'], 地: ['xuanjian'], 天: ['taixu'], 仙: ['hongmeng'] };
+
+  /* ---------------- 法术 ---------------- */
+  D.arts = {
+    yinqi: { name: '引气弹', el: null, power: 15, mp: 10, desc: '凝气一击' },
+    liehuo: { name: '烈火掌', el: '火', power: 24, mp: 18, desc: '火系小术' },
+    liuhuojian: { name: '流火剑诀', el: '火', power: 38, mp: 30, desc: '火系剑法，可灼烧' },
+    bingpo: { name: '冰魄针', el: '冰', power: 32, mp: 26, desc: '冰系，减速' },
+    ziXiao: { name: '紫霄雷法', el: '雷', power: 58, mp: 46, desc: '雷系大威力' },
+    taixujian: { name: '太虚剑意', el: '金', power: 80, mp: 68, desc: '剑道大成' },
+    huichun: { name: '回春诀', el: null, power: 0, mp: 26, heal: 70, desc: '疗伤' },
+    yufeng: { name: '御风术', el: '风', power: 0, mp: 14, dodge: 1, desc: '身法，闪避提升' }
+  };
+
+  /* ---------------- 角色 ---------------- */
+  D.npcs = [
+    { id: 'gu', name: '顾清玄', gender: '男', title: '青云宗真传', realm: 1, region: 'qingyue', desc: '温润剑修，认死理，最恨欺瞒', like: ['清茶', '剑'], atkLine: '你剑势里的犹豫，比剑本身更伤人。' },
+    { id: 'yun', name: '云栖', gender: '女', title: '天机坊市老板娘', realm: 1, region: 'qingyue', desc: '聪慧狡黠，爱灵石与奇闻，别在她面前说谎', like: ['灵石', '奇闻'], atkLine: '价钱好说，消息不好说。' },
+    { id: 'xie', name: '谢无咎', gender: '男', title: '血魔宗少主', realm: 2, region: 'nanjiang', desc: '亦正亦邪，喜烈酒与真心，忌背叛胜过死亡', like: ['烈酒', '真心'], atkLine: '活到今日，我只信两样：刀，和敢把后背交给我的人。' },
+    { id: 'bai', name: '白凝霜', gender: '女', title: '北原雪族圣女', realm: 3, region: 'beiyuan', desc: '清冷孤高，喜雪与冰系灵植，勿油嘴', like: ['冰系灵植', '雪'], atkLine: '雪原不留脚印，你来做什么。' },
+    { id: 'mo', name: '墨尘', gender: '男', title: '古妖山少主', realm: 2, region: 'nanjiang', desc: '化形妖族，傲娇少年相，怕人揭他妖身', like: ['灵果', '肉食'], atkLine: '看什么看，没见过妖族吃饭？' },
+    { id: 'luo', name: '洛浅浅', gender: '女', title: '合欢宗弟子', realm: 1, region: 'zhongzhou', desc: '魅惑多情，喜甜食与新鲜事，最怕被当作玩物', like: ['甜食', '新奇'], atkLine: '别急着走嘛，我还没说完。' }
+  ];
+
+  /* ---------------- 地理 ---------------- */
+  D.regions = [
+    { id: 'qingyue', name: '东洲·青岳', min: 0, danger: 1, qi: '普通', desc: '散修与凡人混居，青云宗、天机坊市坐落于此' },
+    { id: 'nanjiang', name: '南疆·赤炎', min: 1, danger: 3, qi: '浓郁', desc: '火系灵脉，妖兽横行，赤阳宗、万兽谷、古妖山' },
+    { id: 'zhongzhou', name: '中州·天阙', min: 1, danger: 4, qi: '福地', desc: '修真界中心，诸道统林立，炼气修士在此如同蝼蚁' },
+    { id: 'ximo', name: '西漠·流沙', min: 3, danger: 4, qi: '紊乱', desc: '上古遗迹与佛门净土，浮屠寺镇守魔渊' },
+    { id: 'beiyuan', name: '北原·寒渊', min: 5, danger: 5, qi: '浓郁', desc: '冰系灵脉，雪族领地，鬼修出没，寒渊吞人' }
+  ];
+  D.secrets = [
+    { id: 'tongling', name: '通灵秘境', min: 0, danger: 2, desc: '五年一开，炼气修士的试炼场' },
+    { id: 'gudong', name: '上古洞府', min: 2, danger: 5, desc: '传承与凶险并存，禁制未散' },
+    { id: 'xinmo', name: '心魔幻境', min: 1, danger: 3, desc: '道心试炼，照见此生最悔之事' },
+    { id: 'xukong', name: '虚空裂缝', min: 4, danger: 6, desc: '极高危，高回报，十入九不回' }
+  ];
+
+  D.enemies = {
+    qingyue: [
+      { name: '青背狼', r: 0, hp: 70, atk: 9, def: 2, loot: ['ningcao', 'ningcao'] },
+      { name: '拦路散修', r: 0, hp: 85, atk: 11, def: 3, loot: ['juqi'] },
+      { name: '山魈', r: 0, hp: 100, atk: 13, def: 3, loot: ['huoling'] },
+      { name: '血魔宗外围弟子', r: 1, hp: 150, atk: 18, def: 6, loot: ['huichun', 'huofu'] }
+    ],
+    nanjiang: [
+      { name: '赤炎蟒', r: 1, hp: 140, atk: 17, def: 5, loot: ['huoling'] },
+      { name: '万兽谷巡山妖', r: 1, hp: 160, atk: 20, def: 6, loot: ['lingguo'] },
+      { name: '赤阳宗外门弟子', r: 1, hp: 130, atk: 15, def: 7, loot: ['juqi2'] },
+      { name: '化形妖将', r: 2, hp: 320, atk: 34, def: 12, loot: ['chiyan'] }
+    ],
+    zhongzhou: [
+      { name: '天衍宗杂役', r: 0, hp: 90, atk: 12, def: 3, loot: ['juqi'] },
+      { name: '万剑阁试剑弟子', r: 1, hp: 170, atk: 22, def: 6, loot: ['feijian'] },
+      { name: '丹鼎阁护法', r: 2, hp: 260, atk: 26, def: 14, loot: ['yuanying'] },
+      { name: '城卫统领', r: 3, hp: 520, atk: 48, def: 22, loot: ['xuanbing'] }
+    ],
+    ximo: [
+      { name: '沙盗', r: 2, hp: 240, atk: 25, def: 9, loot: ['dimai'] },
+      { name: '魔渊遗种', r: 3, hp: 480, atk: 46, def: 18, loot: ['leizhu'] },
+      { name: '浮屠寺叛僧', r: 3, hp: 420, atk: 40, def: 24, loot: ['yaowang'] }
+    ],
+    beiyuan: [
+      { name: '寒渊鬼修', r: 3, hp: 400, atk: 42, def: 16, loot: ['xuanbing'] },
+      { name: '雪族猎手', r: 4, hp: 600, atk: 58, def: 26, loot: ['bingxin'] },
+      { name: '幽冥殿执事', r: 5, hp: 950, atk: 80, def: 40, loot: ['xingchen'] }
+    ],
+    tongling: [
+      { name: '试炼傀儡', r: 0, hp: 90, atk: 12, def: 4, loot: ['juqi'] },
+      { name: '守阵石兽', r: 1, hp: 160, atk: 19, def: 8, loot: ['dimai'] }
+    ],
+    gudong: [
+      { name: '洞府守灵', r: 3, hp: 420, atk: 44, def: 18, loot: ['xuanbing'] },
+      { name: '上古战尸', r: 4, hp: 700, atk: 62, def: 30, loot: ['leizhu'] }
+    ],
+    xukong: [
+      { name: '虚空异兽', r: 5, hp: 1100, atk: 95, def: 44, loot: ['wuxingzhu'] }
+    ],
+    xinmo: [
+      { name: '心魔·旧影', r: 0, hp: 120, atk: 14, def: 0, loot: [] }
+    ]
+  };
+
+  /* ---------------- 宗门 ---------------- */
+  D.sect = {
+    name: '青云宗',
+    ranks: ['杂役', '外门弟子', '内门弟子', '真传弟子', '长老'],
+    need: [0, 30, 200, 600, 1800],
+    tasks: [
+      { id: 'caiyao', name: '采药', months: 1, contrib: 12, stones: 15, desc: '去后山采一筐凝气草', risk: 0 },
+      { id: 'xunluo', name: '巡逻', months: 1, contrib: 10, stones: 10, desc: '巡山一月，清剿野狼', risk: 0.2 },
+      { id: 'lieyao', name: '猎妖', months: 1, contrib: 30, stones: 40, desc: '斩一头为祸山民的妖兽', risk: 0.6 },
+      { id: 'husong', name: '护送', months: 2, contrib: 45, stones: 90, desc: '护送坊市商队穿山', risk: 0.5 },
+      { id: 'zhenshou', name: '镇守', months: 3, contrib: 80, stones: 200, desc: '镇守灵脉矿口，三月不得眠', risk: 0.7 }
+    ]
+  };
+
+  /* ---------------- 悟道树 ---------------- */
+  D.daoTree = [
+    { id: 'jian', name: '剑道', desc: '剑系威力每级 +5%', max: 10 },
+    { id: 'dan', name: '丹道', desc: '炼丹成功率每级 +5%', max: 10 },
+    { id: 'qi', name: '器道', desc: '炼器成功率每级 +5%', max: 10 },
+    { id: 'fu', name: '符道', desc: '符箓威力每级 +8%', max: 10 },
+    { id: 'zhen', name: '阵道', desc: '阵法与禁制每级 +8%', max: 10 },
+    { id: 'ti', name: '体道', desc: '气血上限每级 +3%', max: 10 },
+    { id: 'yu', name: '御兽道', desc: '战宠与妖兽亲和每级 +8%', max: 10 },
+    { id: 'wuqing', name: '无情道', desc: '道心每级 +1，心魔抗性提升', max: 10 },
+    { id: 'youqing', name: '有情道', desc: '情缘好感收益每级 +10%', max: 10 }
+  ];
+
+  /* ---------------- 技艺 ---------------- */
+  D.skills = { alchemy: '炼丹', forge: '炼器', talisman: '符箓', array: '阵法', beast: '御兽', plant: '灵植' };
+  D.skillLevels = ['未入门', '初窥', '熟练', '精通', '大师', '宗师'];
+
+  D.recipes = [
+    { id: 'juqi', name: '聚气丹', need: { ningcao: 3 }, lv: 0, out: 'juqi', exp: 6, price: 20 },
+    { id: 'huichun', name: '回春丹', need: { ningcao: 2, huoling: 1 }, lv: 1, out: 'huichun', exp: 9, price: 35 },
+    { id: 'ningling', name: '凝灵丹', need: { ningcao: 2, bingxin: 1 }, lv: 1, out: 'ningling', exp: 9, price: 30 },
+    { id: 'juqi2', name: '上品聚气丹', need: { huoling: 3, bingxin: 1 }, lv: 2, out: 'juqi2', exp: 15, price: 70 }
+  ];
+
+  /* ---------------- 时辰 / 节气 ---------------- */
+  D.season = { 1: '冬', 2: '春', 3: '春', 4: '春', 5: '夏', 6: '夏', 7: '夏', 8: '秋', 9: '秋', 10: '秋', 11: '冬', 12: '冬' };
+  D.monthName = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
+
+  /* ---------------- 出身 / 道途 文本 ---------------- */
+  D.daoNames = ['清微', '玄裳', '无咎', '长夜', '守拙', '寒山', '抱一', '闲云', '不归', '拾光', '青芜', '沉舟'];
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = WD;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* 问道长生 · 核心：状态、公式、状态卡 */
+(function (g) {
+  'use strict';
+  var WD = g.WD = g.WD || {};
+  var D = WD.data;
+  var C = D.c;
+
+  /* ---------- 基础工具 ---------- */
+  WD.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  WD.rand = function (n) { return Math.floor(Math.random() * n); };
+  WD.chance = function (p) { return Math.random() < p; };
+  WD.pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  WD.roll100 = function () { return 1 + Math.floor(Math.random() * 100); };
+  WD.round = function (v) { return Math.round(v); };
+
+  WD.qiCoef = { 贫瘠: 0.6, 普通: 1.0, 浓郁: 1.5, 福地: 2.0, 洞天: 2.5, 紊乱: 1.0 };
+  WD.qiNext = [['普通', 800], ['浓郁', 3000], ['福地', 12000], ['洞天', 50000]];
+
+  /* ---------- 状态骨架 ---------- */
+  WD.blank = function () {
+    return {
+      v: 1,
+      t: { year: 387, month: 3, turn: 1 },
+      me: {
+        name: '', dao: '', gender: '男', ageM: 19 * 12, appearance: '',
+        xianzi: 2, origin: 0, path: 'F', region: 'qingyue',
+        rootId: 'di', rootName: '地灵根', rootCoef: 1.6, elements: ['木', '火'],
+        physique: 'fan', physiqueName: '凡体',
+        talents: [],
+        attrs: { zi: 10, wu: 10, shi: 10, dun: 10, dao: 10, yuan: 10 },
+        realm: 0, sub: 0, prog: 0,
+        hp: 100, hpMax: 100, mp: 60, mpMax: 60,
+        stones: 100, merit: 0, karma: 0, fame: 0,
+        tech: 'juqi', techName: '聚气诀', techCoef: 1.0, techRank: '黄阶',
+        arts: ['yinqi'],
+        insight: 0, daoPts: 0, daoTree: {},
+        injury: null, statuses: [],
+        cave: { name: '青岳石屋', qi: '普通', level: 1, fac: { 静室: 0, 丹房: 0, 灵田: 0, 聚灵阵: 0, 禁制: 0 } },
+        sect: null,
+        inv: {}, equip: { weapon: null, armor: null },
+        skills: { alchemy: 0, forge: 0, talisman: 0, array: 0, beast: 0, plant: 0 },
+        skillExp: { alchemy: 0, forge: 0, talisman: 0, array: 0, beast: 0, plant: 0 },
+        grow: { zi: 0, wu: 0, shi: 0, dun: 0, dao: 0, yuan: 0 },
+        kills: 0, deaths: 0, alchemyDone: 0
+      },
+      npcs: {},
+      flags: {},
+      story: [],
+      log: [],
+      combat: null,
+      ending: null,
+      createdAt: Date.now()
+    };
+  };
+
+  WD.baseMe = function () {
+    var s = WD.blank();
+    return s.me;
+  };
+
+  /* ---------- 建立角色 ---------- */
+  WD.build = function (ch) {
+    var s = WD.blank(), m = s.me;
+    m.name = ch.name || '无名';
+    m.gender = ch.gender || '男';
+    m.ageM = (ch.age || 18) * 12;
+    m.appearance = ch.appearance || '';
+    m.xianzi = ch.xianzi == null ? 2 : ch.xianzi;
+    m.origin = ch.origin || 1;
+    m.path = ch.path || 'F';
+    m.attrs = {};
+    D.attrs.forEach(function (a) { m.attrs[a.k] = ch.attrs[a.k] || 5; });
+
+    var rt = null;
+    D.rootTypes.forEach(function (r) { if (r.id === ch.rootId) rt = r; });
+    if (!rt) rt = D.rootTypes[1];
+    m.rootId = rt.id; m.rootName = rt.name; m.rootCoef = rt.coef;
+    m.elements = (ch.elements || ['木']).slice(0, rt.max);
+    if (!m.elements.length) m.elements = ['木'];
+
+    var ph = null;
+    D.physiques.forEach(function (p) { if (p.id === ch.physique) ph = p; });
+    if (!ph) ph = D.physiques[D.physiques.length - 1];
+    m.physique = ph.id; m.physiqueName = ph.name;
+
+    m.talents = (ch.talents || []).slice();
+    m.dao = ch.dao || WD.pick(D.daoNames);
+
+    /* 出身修正 */
+    var origin = D.origins[m.origin - 1] || D.origins[0];
+    var mods = origin.mods || {};
+    if (mods.dao) m.attrs.dao += mods.dao;
+    if (mods.wu) m.attrs.wu += mods.wu;
+    if (mods.zi) m.attrs.zi += mods.zi;
+    if (mods.dun) m.attrs.dun += mods.dun;
+    if (mods.yuan) m.attrs.yuan += mods.yuan;
+    if (mods.stones) m.stones += mods.stones;
+    if (mods.fame) m.fame += mods.fame;
+    if (mods.hp) m.hpBonus = (m.hpBonus || 0) + mods.hp;
+    if (mods.tech === '玄') {
+      var t = WD.pick(D.techByRank['玄']);
+      m.tech = t; m.techName = D.techs[t].name; m.techCoef = D.techs[t].coef; m.techRank = '玄阶';
+    }
+
+    /* 天赋修正 */
+    var hpB = 0, mpB = 0;
+    m.talents.forEach(function (id) {
+      var t = null;
+      D.talents.forEach(function (x) { if (x.id === id) t = x; });
+      if (!t) return;
+      if (t.mods) for (var k in t.mods) m.attrs[k] = (m.attrs[k] || 0) + t.mods[k];
+      if (t.hp) hpB += t.hp;
+      if (t.mp) mpB += t.mp;
+      if (t.alchemy) m.skills.alchemy = Math.max(1, m.skills.alchemy);
+    });
+    if (ph.hp) hpB += ph.hp;
+    if (ph.mp) mpB += ph.mp;
+
+    /* 妖族后裔判定 */
+    if (origin.rare) {
+      var ok = WD.roll100() <= 25 + m.attrs.yuan * 4;
+      s.flags.halfDemon = ok;
+      if (ok) { hpB += 40; m.attrs.dun += 1; }
+    }
+
+    WD.recalc(s, hpB, mpB);
+    m.hp = m.hpMax; m.mp = m.mpMax;
+    m.techCoef = D.techs[m.tech].coef;
+
+    /* 初始法术：按灵根给一个 */
+    var el = m.elements[0];
+    var artMap = { 火: 'liehuo', 冰: 'bingpo', 雷: 'ziXiao', 金: 'taixujian', 木: 'huichun', 水: 'yinqi', 土: 'yinqi', 风: 'yufeng', 阴: 'bingpo', 阳: 'liehuo' };
+    if (artMap[el] && m.arts.indexOf(artMap[el]) < 0) m.arts.push(artMap[el]);
+
+    /* 初始物品 */
+    m.inv = {};
+    WD.addItem(s, 'juqi', 2);
+    WD.addItem(s, 'huichun', 1);
+
+    /* NPC 好感 */
+    D.npcs.forEach(function (n) {
+      s.npcs[n.id] = { aff: n.region === 'qingyue' ? 5 : 0, met: n.region === 'qingyue', dual: 0 };
+      if (ph.id === 'hundun') s.npcs[n.id].aff += 0;
+    });
+    WD.applyAge(s, Math.floor(m.ageM / 12));
+    return s;
+  };
+
+  WD.recalc = function (s, hpB0, mpB0) {
+    var m = s.me, a = m.attrs;
+    var hpB = hpB0 || 0, mpB = mpB0 || 0;
+    D.physiques.forEach(function (p) { if (p.id === m.physique) { if (p.hp) hpB += p.hp; if (p.mp) mpB += p.mp; } });
+    m.hpMax = 80 + a.dao * 3 + a.shi + hpB + (m.daoTree.ti || 0) * 6;
+    m.mpMax = 50 + a.shi * 2 + a.zi + mpB;
+    m.lifeMax = D.lifeSpan[m.realm];
+    if (m.injury && m.injury.level === '重伤') { m.hpMax = Math.round(m.hpMax * 0.8); }
+    if (m.injury && m.injury.level === '垂死') { m.hpMax = Math.round(m.hpMax * 0.5); }
+    m.hp = Math.min(m.hp, m.hpMax);
+    m.mp = Math.min(m.mp, m.mpMax);
+    if (!m.daoTree.ti && m.daoTree.ti !== 0) m.daoTree.ti = 0;
+  };
+
+  WD.addItem = function (s, id, n) {
+    n = n || 1;
+    s.me.inv[id] = (s.me.inv[id] || 0) + n;
+  };
+  WD.hasItem = function (s, id, n) { return (s.me.inv[id] || 0) >= (n || 1); };
+  WD.takeItem = function (s, id, n) {
+    n = n || 1;
+    if (!WD.hasItem(s, id, n)) return false;
+    s.me.inv[id] -= n;
+    if (s.me.inv[id] <= 0) delete s.me.inv[id];
+    return true;
+  };
+  WD.countItem = function (s, id) { return s.me.inv[id] || 0; };
+
+  /* ---------- 年龄底子 ---------- */
+  WD.ageBonus = function (age) {
+    if (age <= 20) {
+      return { tag: '少年', sub: 0, prog: 0, stones: 0, items: [], tech: null, weapon: null,
+        desc: '白手起家，修为与家底最薄，寿元最宽裕' };
+    }
+    if (age <= 30) {
+      return { tag: '青年', sub: 0, prog: 12, stones: 120, items: ['juqi'], tech: null, weapon: null,
+        desc: '小有积蓄，起点略高，尚有余裕' };
+    }
+    if (age <= 40) {
+      return { tag: '壮年', sub: 0, prog: 30, stones: 240, items: ['juqi', 'huichun'], tech: null, weapon: null,
+        desc: '走过几年江湖，修为、灵石、丹药都厚一些' };
+    }
+    if (age <= 50) {
+      return { tag: '中年', sub: 1, prog: 10, stones: 400, items: ['juqi', 'juqi', 'huichun2'], tech: null, weapon: 'feijian',
+        desc: '已入炼气中期，带一柄青锋剑，但寿元去了半截' };
+    }
+    return { tag: '暮年', sub: 2, prog: 30, stones: 600, items: ['juqi', 'juqi2', 'huichun2', 'qingxin'], tech: 'changchun', weapon: 'feijian',
+      desc: '炼气后期，玄阶功法在身，家底最厚，寿元所剩无多' };
+  };
+
+  WD.applyAge = function (s, age) {
+    var b = WD.ageBonus(age);
+    s.me.sub = b.sub;
+    s.me.prog = Math.min(WD.need(s), b.prog);
+    s.me.stones += b.stones;
+    b.items.forEach(function (id) { WD.addItem(s, id, 1); });
+    if (b.tech && (!s.me.tech || D.techs[s.me.tech].rank === '黄阶')) {
+      s.me.tech = b.tech;
+      s.me.techName = D.techs[b.tech].name;
+      s.me.techCoef = D.techs[b.tech].coef;
+      s.me.techRank = D.techs[b.tech].rank;
+    }
+    if (b.weapon) {
+      WD.addItem(s, b.weapon, 1);
+      s.me.equip.weapon = b.weapon;
+    }
+    s.flags.ageTag = b.tag;
+    return b;
+  };
+
+  /* ---------- 时间 ---------- */
+  WD.realmLabel = function (s) { return D.realms[s.me.realm] + '·' + D.subs[Math.max(0, Math.min(3, s.me.sub))]; };
+  WD.age = function (s) { return Math.floor(s.me.ageM / 12); };
+  WD.season = function (s) { return D.season[s.t.month]; };
+  WD.timeLine = function (s) {
+    return '天玄历 ' + s.t.year + ' 年 · ' + WD.season(s) + ' · ' + D.monthName[s.t.month - 1] +
+      ' ｜ 入道 ' + (1 + Math.floor((s.t.turn - 1) / 12)) + ' 年 ｜ 第 ' + s.t.turn + ' 回合';
+  };
+  WD.timeShort = function (s) {
+    return '入道 ' + (1 + Math.floor((s.t.turn - 1) / 12)) + ' 年 · ' + D.monthName[s.t.month - 1];
+  };
+  WD.advanceTime = function (s, months) {
+    for (var i = 0; i < months; i++) {
+      s.t.turn++;
+      s.t.month++;
+      if (s.t.month > 12) { s.t.month = 1; s.t.year++; }
+      s.me.ageM++;
+    }
+  };
+
+  /* ---------- 修为公式 ---------- */
+  WD.need = function (s) {
+    var sub = Math.max(0, Math.min(3, s.me.sub));
+    return Math.round(D.realmNeed[s.me.realm] * D.subMul[sub]);
+  };
+  WD.moodCoef = function (s) {
+    var need = [6, 10, 14, 18, 22, 26, 30, 36, 42, 50][s.me.realm];
+    if (s.me.attrs.dao >= need + 4) return 1.2;
+    if (s.me.attrs.dao >= need) return 1.0;
+    return 0.5;
+  };
+  WD.cultRate = function (s) {
+    var m = s.me;
+    var base = D.baseGain[m.realm];
+    var ziF = 1 + 0.05 * (m.attrs.zi - 10);
+    var rootF = m.rootCoef;
+    var techF = m.techCoef;
+    var qiF = WD.qiCoef[m.cave.qi] || 1;
+    var phF = 1;
+    D.physiques.forEach(function (p) { if (p.id === m.physique && p.cult) phF = p.cult; });
+    var injF = 1;
+    if (m.injury && m.injury.level === '重伤') injF = 0.5;
+    if (m.injury && m.injury.level === '垂死') injF = 0.2;
+    var facF = 1 + (m.cave.fac.静室 || 0) * 0.05 + (m.cave.fac.聚灵阵 || 0) * 0.08;
+    var daoF = 1 + (s.me.daoTree.youqing || 0) * 0;
+    return base * ziF * rootF * techF * qiF * WD.moodCoef(s) * phF * injF * facF * daoF;
+  };
+  WD.monthsToFull = function (s) {
+    var rate = WD.cultRate(s);
+    var left = WD.need(s) - s.me.prog;
+    if (rate <= 0) return 999;
+    return Math.max(1, Math.ceil(left / rate));
+  };
+
+  WD.addProg = function (s, n) {
+    s.me.prog = Math.min(WD.need(s), s.me.prog + n);
+  };
+  WD.addGrow = function (s, k, n) {
+    var m = s.me;
+    m.grow[k] = (m.grow[k] || 0) + n;
+    while (m.grow[k] >= 100 && m.attrs[k] < 26) {
+      m.grow[k] -= 100;
+      m.attrs[k]++;
+    }
+  };
+
+  /* ---------- 状态文本 ---------- */
+  WD.abnormal = function (s) {
+    var arr = [];
+    if (s.me.injury) arr.push(s.me.injury.level + '（' + (s.me.injury.months > 0 ? '余 ' + s.me.injury.months + ' 月' : '缠身') + '）');
+    s.me.statuses.forEach(function (st) { arr.push(st.name); });
+    if (!arr.length) return '无';
+    return arr.join(' · ');
+  };
+  WD.invCount = function (s) {
+    var n = 0;
+    for (var k in s.me.inv) n += s.me.inv[k];
+    return n;
+  };
+  WD.equipAtk = function (s) {
+    var a = 0, m = s.me;
+    if (m.equip.weapon) a += (D.items[m.equip.weapon] || {}).atk || 0;
+    return a;
+  };
+  WD.equipDef = function (s) {
+    var d = 0, m = s.me;
+    if (m.equip.armor) d += (D.items[m.equip.armor] || {}).def || 0;
+    return d;
+  };
+  WD.bestAff = function (s) {
+    var best = null;
+    D.npcs.forEach(function (n) {
+      var rec = s.npcs[n.id];
+      if (rec && rec.aff > 0 && (!best || rec.aff > best.aff)) best = { name: n.name, aff: rec.aff };
+    });
+    return best;
+  };
+  WD.align = function (s) {
+    if (s.me.karma >= 60) return '魔道';
+    if (s.me.karma >= 20) return '偏邪';
+    if (s.me.merit >= 40) return '正道';
+    return '中立';
+  };
+  WD.mainQuest = function (s) {
+    var m = s.me, path = m.path;
+    var base = {
+      A: '寻访飞升之路：参悟无名残页，自创功法',
+      B: '护住所爱：身边人的寿元与安危',
+      C: '旧怨未了：仇家的名字你还没忘',
+      D: '有人等你回去，而他剩下的时间不多了',
+      E: '青云宗太小：往上爬，直到没人能俯视你',
+      F: '没有目标，只有下一场机缘'
+    }[path] || '活下去';
+    if (m.realm === 0) return base + ' ｜ 当前：炼气期，先求筑基';
+    return base;
+  };
+
+  /* ---------- 状态卡 ---------- */
+  WD.statusScene = function (s) {
+    var m = s.me, a = m.attrs;
+    var hpP = WD.clamp(Math.round(m.hp / m.hpMax * 100), 0, 100);
+    var mpP = WD.clamp(Math.round(m.mp / m.mpMax * 100), 0, 100);
+    var prP = WD.clamp(Math.round(m.prog / WD.need(s) * 100), 0, 100);
+    var lifeP = WD.clamp(Math.round((1 - WD.age(s) / m.lifeMax) * 100), 0, 100);
+    var aff = WD.bestAff(s);
+    var rows = [];
+    rows.push({ k: 'line', t: '道号 ' + m.dao + ' · ' + m.name + ' · ' + m.gender + ' · ' + WD.age(s) + ' 岁' });
+    rows.push({ k: 'bar', label: '寿元', v: '余 ' + (m.lifeMax - WD.age(s)) + ' 年', p: lifeP, color: lifeP < 25 ? C.hp : C.life });
+    rows.push({ k: 'line', t: '境界 ' + WD.realmLabel(s) + ' · 宗门 ' + (m.sect ? D.sect.name + '·' + m.sect.rank : '无') });
+    rows.push({ k: 'line', t: '资质 ' + a.zi + ' · 悟性 ' + a.wu + ' · 神识 ' + a.shi + ' · 遁速 ' + a.dun + ' · 道心 ' + a.dao + ' · 仙缘 ' + a.yuan });
+    var chips = [{ t: D.xianzi[m.xianzi], color: C.gold }];
+    m.elements.forEach(function (el) { chips.push({ t: el, color: D.elColor[el] }); });
+    rows.push({ k: 'chips', label: '仙姿 · 灵根', items: chips });
+    rows.push({ k: 'bar', label: '气血', v: Math.round(m.hp) + '/' + m.hpMax, p: hpP, color: C.hp });
+    rows.push({ k: 'bar', label: '灵力', v: Math.round(m.mp) + '/' + m.mpMax, p: mpP, color: C.mp });
+    rows.push({ k: 'bar', label: '修为', v: Math.round(m.prog) + '/' + WD.need(s), p: prP, color: C.prog });
+    rows.push({ k: 'line', t: '灵石 ' + m.stones + ' · 功德 ' + m.merit + ' · 业力 ' + m.karma + ' · 声望 ' + m.fame });
+    rows.push({ k: 'line', t: '异常 ' + WD.abnormal(s) + ' · 立场 ' + WD.align(s) });
+    if (aff && aff.aff > 0) rows.push({ k: 'line', t: '好感 ' + aff.name + ' ' + aff.aff + ' · 其余详见「情缘」' });
+    var regName = '青岳';
+    D.regions.forEach(function (r) { if (r.id === m.region) regName = r.name; });
+    rows.push({ k: 'meta', t: '所在地 ' + regName + ' · ' + (m.sect ? '青云宗·' + m.sect.rank : '散修') + ' · 时节 ' + WD.season(s) });
+    rows.push({ k: 'meta', t: '主线 ' + WD.mainQuest(s) });
+    rows.push({ k: 'meta', t: '预计 ' + (prP >= 100 ? '修为已满，可冲击' + (m.sub < 3 ? '小境界' : '大境界') : '还需约 ' + WD.monthsToFull(s) + ' 个月') });
+    return { theme: 'jade', title: '状态卡 · ' + WD.timeShort(s), rows: rows };
+  };
+
+  /* ---------- 存档 ---------- */
+  WD.serialize = function (s) { return JSON.stringify(s); };
+  WD.deserialize = function (txt) {
+    try {
+      var s = JSON.parse(txt);
+      if (!s || !s.me) return null;
+      return s;
+    } catch (e) { return null; }
+  };
+
+  WD.storyPush = function (s, t) {
+    s.story.push(t);
+    if (s.story.length > 40) s.story.shift();
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = WD;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* 问道长生 · 行动、事件、战斗 */
+(function (g) {
+  'use strict';
+  var WD = g.WD = g.WD || {};
+  var D = WD.data;
+  var C = D.c;
+
+  function line(t) { return { k: 'line', t: t }; }
+  function meta(t) { return { k: 'meta', t: t }; }
+  function div() { return { k: 'div' }; }
+  function bar(label, v, p, color) { return { k: 'bar', label: label, v: v, p: p, color: color }; }
+  function warn(t) { return { k: 'warn', t: t }; }
+  function sc(theme, title, rows, options) { return { theme: theme, title: title, rows: rows || [], options: options || [] }; }
+  function opt(n, label, tag, act, arg) { return { n: n, label: label, tag: tag || null, act: act, arg: arg }; }
+  WD.sc = sc;
+
+  /* ============ 结局 ============ */
+  WD.ending = function (s, type, text) {
+    s.ending = { type: type, text: text || '' };
+    var rows = [];
+    rows.push(line(type === '飞升' ? '你踏碎虚空，回望九州最后一眼。' : (type === '坐化' ? '寿元尽了，你坐在蒲团上，像一盏慢慢熄掉的灯。' : '这一世，到此为止。')));
+    if (text) rows.push(line(text));
+    rows.push(div());
+    rows.push(meta('道号 ' + s.me.dao + ' · ' + WD.realmLabel(s) + ' · 享年 ' + WD.age(s)));
+    rows.push(meta('功德 ' + s.me.merit + ' · 业力 ' + s.me.karma + ' · 生平斩 ' + s.me.kills + ' 人'));
+    rows.push(meta('终局 · ' + (type === '坐化' ? '坐化' : type === '飞升' ? '飞升成仙' : '陨落')));
+    var s2 = sc('violet', '终局 · ' + (type === '坐化' ? '坐化' : type === '飞升' ? '飞升' : '陨落'), rows, [opt('R', '轮回转世，重开一世', '机缘', 'restart', null)]);
+    return s2;
+  };
+  WD.checkDeath = function (s) {
+    if (s.ending) return WD.ending(s, s.ending.type, s.ending.text);
+    if (s.me.hp <= 0) {
+      var saved = false;
+      if (WD.hasItem(s, 'yaowang')) { WD.takeItem(s, 'yaowang'); s.me.hp = Math.round(s.me.hpMax * 0.3); s.hintSave = true; }
+      else {
+        s.me.deaths++;
+        return WD.ending(s, '陨落', '你倒在无人知晓的地方，血渗进土里。修仙界每天都有这样的事。');
+      }
+    }
+    if (WD.age(s) >= s.me.lifeMax && !s.ending) return WD.ending(s, '坐化');
+    return null;
+  };
+
+  /* ============ 时间推进 ============ */
+  WD.tick = function (s, months, mode) {
+    var out = { story: [], scene: null };
+    for (var i = 0; i < months; i++) {
+      if (s.ending) break;
+      var gain = WD.cultRate(s);
+      if (mode === 'closed') gain *= 2;
+      if (mode === 'travel') gain *= 0.25;
+      if (mode === 'work') gain *= 0.2;
+      if (mode === 'rest') gain *= 0.4;
+      if (mode !== 'none') WD.addProg(s, gain);
+
+      s.me.hp = Math.min(s.me.hpMax, s.me.hp + s.me.hpMax * 0.02);
+      s.me.mp = Math.min(s.me.mpMax, s.me.mp + s.me.mpMax * 0.04);
+      WD.addGrow(s, 'dao', 1);
+
+      if (s.me.cave.plant) {
+        s.me.cave.plant--;
+        if (s.me.cave.plant <= 0) {
+          s.me.cave.plant = 0;
+          var herbs = 3 + (s.me.cave.fac.灵田 || 0);
+          WD.addItem(s, 'ningcao', herbs);
+          out.story.push('灵田里的凝气草熟了，收了 ' + herbs + ' 株。');
+        }
+      }
+      if (s.me.injury) {
+        s.me.injury.months--;
+        if (s.me.injury.months <= 0) {
+          s.me.injury = null;
+          out.story.push('养了这许久，伤终于好了。');
+          WD.recalc(s);
+        }
+      }
+      s.me.statuses.forEach(function (st) { st.months--; });
+      s.me.statuses = s.me.statuses.filter(function (st) { return st.months > 0; });
+
+      WD.advanceTime(s, 1);
+      s.me.ap = 3;
+      var dead = WD.checkDeath(s);
+      if (dead) { out.scene = dead; return out; }
+
+      var evt = WD.maybeEvent(s, mode === 'closed');
+      if (evt) {
+        if (evt.story) out.story = out.story.concat(evt.story);
+        if (evt.scene) { out.scene = evt.scene; return out; }
+      }
+      if (mode === 'closed' && s.me.prog >= WD.need(s) - 0.001) {
+        out.story.push('修为已满，你从入定里醒来。再坐下去，只是空耗寿元。');
+        break;
+      }
+      var left = s.me.lifeMax - WD.age(s);
+      if (left === 10 || left === 5) out.story.push('你掐指算了算：寿元只剩 ' + left + ' 年了。');
+    }
+    return out;
+  };
+
+  /* ============ 随机事件 ============ */
+  WD.maybeEvent = function (s, closed) {
+    var p = 0.16 + s.me.attrs.yuan * 0.006;
+    if (closed) p *= 0.35;
+    if (Math.random() > p) return null;
+    return WD.fireEvent(s);
+  };
+
+  WD.fireEvent = function (s) {
+    var pool = [];
+    function add(w, fn) { pool.push({ w: w, fn: fn }); }
+    add(12, function () {
+      var g = 25 + s.me.realm * 12;
+      WD.addProg(s, g);
+      return { story: ['夜里落了一场灵雨，你打坐至天明，修为涨了 ' + Math.round(g) + ' 点。'] };
+    });
+    add(9, function () {
+      s.me.insight += 20 + s.me.attrs.wu;
+      WD.addGrow(s, 'wu', 6);
+      return { story: ['你在溪边看水，忽有所悟。感悟 +' + (20 + s.me.attrs.wu) + '。'] };
+    });
+    add(9, function () {
+      var n = WD.pick(D.npcs);
+      s.npcs[n.id].aff = Math.min(100, s.npcs[n.id].aff + 4);
+      s.npcs[n.id].met = true;
+      return { story: ['一枚传音符落在掌心，是' + n.name + '的声音。好感 +4。'] };
+    });
+    add(10, function () {
+      var boss = { name: '为祸山民的赤鬃妖', r: Math.min(6, s.me.realm), hp: 90 + s.me.realm * 150, atk: 10 + s.me.realm * 12, def: 2 + s.me.realm * 4, loot: ['huichun', 'lingguo'] };
+      return {
+        scene: sc('red', '妖兽袭村', [
+          line('山下火光冲天，一头赤鬃妖正在掀翻农舍。村民跪在田埂上朝你的方向磕头。'),
+          warn('若你不出手，今夜会死很多人。'),
+          meta('它的气息与你相当，可以一战。')
+        ], [
+          opt('A', '出手斩妖（功德 +，可能受伤）', '风险', 'cbt', boss),
+          opt('B', '绕开，凡人生死与你何干（业力 +2）', '魔道', 'eventKarma', 2),
+          opt('C', '上报宗门，让执事来处理', '平和', 'eventMerit', 1)
+        ])
+      };
+    });
+    add(8, function () {
+      if (s.me.attrs.dao >= 12 + s.me.realm * 4) {
+        WD.addGrow(s, 'dao', 8);
+        return { story: ['夜里心魔叩门，你想起旧事，却只是睁眼看了看月光。道心更稳了。'] };
+      }
+      s.me.statuses.push({ name: '心魔缠身', months: 3 });
+      s.me.hp = Math.round(s.me.hpMax * 0.85);
+      return { story: ['夜里心魔叩门。你梦见此生最悔的事，惊醒时指甲掐进了掌心。心魔缠身，三月难消。'] };
+    });
+    add(10, function () {
+      var n = WD.pick(D.npcs);
+      return {
+        scene: sc('gold', '坊市见闻', [
+          line('天机坊市的旧摊上摆着一枚玉简，摊主说是"上古残卷"，看起来更像是从坟里刨出来的。'),
+          meta('要价 60 灵石。云栖在不远处抱臂看着你，似笑非笑。')
+        ], [
+          opt('A', '买下（60 灵石）', '机缘', 'buyMystery', 60),
+          opt('B', '不买，去和云栖说说话', '情缘', 'talk', 'yun'),
+          opt('C', '离开', '平和', 'closeScene', null)
+        ])
+      };
+    });
+    add(7, function () {
+      if (s.me.karma < 20) return { story: ['你在林中闻到一股血腥气，走近时只剩一滩被舔干净的血。'] };
+      var foe = { name: '寻仇的散修', r: Math.min(7, s.me.realm + 1), hp: 120 + s.me.realm * 200, atk: 14 + s.me.realm * 15, def: 4 + s.me.realm * 5, loot: ['juqi2', 'huichun'] };
+      return {
+        scene: sc('red', '旧怨上门', [
+          line('"可是你？"来人在你洞府外站了半夜，终于开口。他身后还跟着两人。'),
+          warn('业力缠身，仇家自会寻来。对方境界高于你。')
+        ], [
+          opt('A', '战（胜算低）', '风险', 'cbt', foe),
+          opt('B', '付出 200 灵石买命', '平和', 'payOff', 200),
+          opt('C', '遁走', '风险', 'fleeEvent', null)
+        ])
+      };
+    });
+    add(6, function () {
+      WD.addItem(s, 'juqi', 2);
+      return { story: ['一位佝偻老者与你擦肩而过，塞给你两瓶丹药，说"后生，别死在半路上"。'] };
+    });
+    add(5, function () {
+      if (s.me.attrs.yuan < 10) return null;
+      if (s.flags.pet) return { story: ['一只灵雀落在你窗上，停了停，又飞走了。'] };
+      s.flags.pet = true;
+      s.flags.petName = '灵雀';
+      return { story: ['一只受伤的灵雀撞进你怀里，养了三日竟不肯走。你多了个伴。'] };
+    });
+    add(5, function () {
+      if (!s.me.cave.fac.灵田) return null;
+      if ((s.me.cave.fac.禁制 || 0) > 0 && Math.random() < 0.6) return { story: ['夜里有人摸到洞府外，触了禁制，连滚带爬地跑了。'] };
+      var lost = Math.min(WD.countItem(s, 'ningcao'), 3);
+      WD.takeItem(s, 'ningcao', lost);
+      return { story: ['灵田被人翻过，少了 ' + lost + ' 株凝气草。你连个贼影都没看见。'] };
+    });
+    add(6, function () {
+      if (s.me.stones < 100) return { story: ['拍卖会的请柬送到时，你数了数灵石，随手把它压在了案角。'] };
+      return {
+        scene: sc('gold', '天机拍卖会', [
+          line('拍卖会上灯火通明。今晚压轴的是一枚"洗髓丹"与一柄断剑。'),
+          meta('你身上有 ' + s.me.stones + ' 灵石。')
+        ], [
+          opt('A', '拍下洗髓丹（400 灵石，资质 +1）', '机缘', 'auction', 'xishui'),
+          opt('B', '拍下断剑（700 灵石，疑似剑修遗物）', '机缘', 'auction', 'duanjian'),
+          opt('C', '只是看看', '平和', 'closeScene', null)
+        ])
+      };
+    });
+    add(4, function () {
+      if (!s.me.sect) return null;
+      s.me.sect.contrib += 5;
+      return { story: ['宗门执事路过你的洞府，见你修行勤勉，记了 5 点贡献。'] };
+    });
+    var total = 0;
+    pool.forEach(function (p) { total += p.w; });
+    var r = Math.random() * total, acc = 0, chosen = null;
+    for (var i = 0; i < pool.length; i++) { acc += pool[i].w; if (r <= acc) { chosen = pool[i]; break; } }
+    if (!chosen) return null;
+    return chosen.fn() || null;
+  };
+
+  /* ============ 主界面 ============ */
+  WD.homeScene = function (s) {
+    var m = s.me;
+    var rows = [];
+    rows.push(line('洞府 ' + m.cave.name + ' · 灵气 ' + m.cave.qi + '（修炼 × ' + (WD.qiCoef[m.cave.qi]).toFixed(1) + '）'));
+    rows.push(line('功法 ' + m.techName + '（' + m.techRank + '） · 神通 ' + m.arts.length + ' 门'));
+    rows.push(div());
+    rows.push(meta('本阶修为满需约 ' + WD.monthsToFull(s) + ' 个月'));
+    if (m.prog >= WD.need(s) - 0.5) rows.push(warn('修为已满，该冲关了。'));
+    rows.push(meta('点下方指令行事；也可以在输入框写下任何想做的事。'));
+    return sc('jade', '洞府 · ' + WD.timeShort(s), rows, []);
+  };
+
+  /* ============ 面板 ============ */
+  WD.panelCave = function (s) {
+    var m = s.me, rows = [];
+    rows.push(line('洞府 ' + m.cave.name + ' · 灵气 ' + m.cave.qi));
+    rows.push(bar('灵气浓度', m.cave.qi, Math.round(WD.qiCoef[m.cave.qi] / 2.5 * 100), C.bamboo));
+    rows.push(div());
+    for (var k in m.cave.fac) rows.push(line('设施 ' + k + ' Lv.' + m.cave.fac[k] + (k === '静室' ? '（闭关 +' + m.cave.fac[k] * 5 + '%）' : k === '聚灵阵' ? '（修炼 +' + m.cave.fac[k] * 8 + '%）' : k === '丹房' ? '（炼丹 +' + m.cave.fac[k] * 5 + '%）' : '')));
+    rows.push(div());
+    var nxt = null;
+    WD.qiNext.forEach(function (q) { if (!nxt && WD.qiCoef[q[0]] > WD.qiCoef[m.cave.qi]) nxt = q; });
+    if (nxt) rows.push(meta('升至' + nxt[0] + '灵气需 ' + nxt[1] + ' 灵石'));
+    if (m.cave.fac.灵田 > 0) {
+      if (m.cave.plant) rows.push(line('灵田：凝气草生长中，还需 ' + m.cave.plant + ' 月'));
+      else rows.push(line('灵田：空着，可播种'));
+    }
+    rows.push(meta('升级设施：每级 150 灵石'));
+    var opts = [];
+    opts.push(opt('A', '提升灵气（' + (nxt ? nxt[1] : '—') + ' 灵石）', '机缘', 'caveUp', null));
+    opts.push(opt('B', '升级静室（150 灵石）', null, 'facUp', '静室'));
+    opts.push(opt('C', '布置聚灵阵（150 灵石）', null, 'facUp', '聚灵阵'));
+    opts.push(opt('D', '开辟灵田（150 灵石）', null, 'facUp', '灵田'));
+    opts.push(opt('E', '加强禁制（150 灵石）', null, 'facUp', '禁制'));
+    if (m.cave.fac.灵田 > 0 && !m.cave.plant) opts.push(opt('G', '灵田播种（30 灵石，三月后收）', null, 'plant', null));
+    opts.push(opt('F', '返回', null, 'home', null));
+    return sc('jade', '洞府', rows, opts);
+  };
+
+  WD.panelMap = function (s) {
+    var rows = [], opts = [];
+    rows.push(meta('危险分级以你的境界为尺。修为不足者，去不得就是去不得。'));
+    rows.push(div());
+    D.regions.forEach(function (r, i) {
+      var danger = r.danger > s.me.realm + 1 ? '〔危险〕' : (r.danger > s.me.realm ? '〔凶险〕' : '〔可行〕');
+      rows.push(line(r.name + '  ' + danger + '  建议境界 ' + D.realms[r.min] + '  ' + r.desc));
+      opts.push(opt(String.fromCharCode(65 + i), '前往 ' + r.name, r.danger > s.me.realm ? '风险' : '平和', 'travel', r.id));
+    });
+    rows.push(div());
+    rows.push(meta('秘境：通灵秘境（可入）· 上古洞府（危）· 心魔幻境 · 虚空裂缝（极危）'));
+    opts.push(opt('M', '寻访秘境', '机缘', 'secretPanel', null));
+    opts.push(opt('Z', '返回洞府', null, 'home', null));
+    return sc('gold', '九州舆图', rows, opts);
+  };
+
+  WD.panelSecret = function (s) {
+    var rows = [], opts = [];
+    D.secrets.forEach(function (r, i) {
+      rows.push(line(r.name + '  建议境界 ' + D.realms[r.min] + '  ' + r.desc));
+      opts.push(opt(String.fromCharCode(65 + i), '入 ' + r.name, r.min > s.me.realm ? '风险' : '机缘', 'secret', r.id));
+    });
+    opts.push(opt('Z', '返回', null, 'map', null));
+    return sc('violet', '秘境', rows, opts);
+  };
+
+  WD.panelBag = function (s) {
+    var rows = [], opts = [];
+    var any = false;
+    for (var id in s.me.inv) {
+      var it = D.items[id];
+      if (!it) continue;
+      any = true;
+      rows.push(line(it.name + ' ×' + s.me.inv[id] + '  ' + it.type + '  ' + it.desc));
+      if (it.use) opts.push(opt('·', '服用 ' + it.name, null, 'use', id));
+      if (it.atk || it.def) opts.push(opt('·', '装备 ' + it.name, null, 'equip', id));
+      if (it.mystery) opts.push(opt('·', '参悟 ' + it.name, '机缘', 'ponder', id));
+      if (it.learn) opts.push(opt('·', '参悟 ' + it.name, '机缘', 'use', id));
+      if (['灵草', '材料', '符箓', '天材', '灵珠', '杂物'].indexOf(it.type) >= 0 && !it.use && !it.mystery && !it.lifeSave) {
+        opts.push(opt('·', '卖出 ' + it.name + '（' + Math.round(it.price * 0.5) + ' 灵石）', null, 'sell', id));
+      }
+    }
+    if (!any) rows.push(line('乾坤袋空空如也。'));
+    rows.push(div());
+    rows.push(meta('灵石 ' + s.me.stones));
+    if (s.flags.pet) rows.push(line('战宠 ' + s.flags.petName + '（战斗中可召唤）'));
+    opts.push(opt('Z', '返回', null, 'home', null));
+    return sc('gold', '乾坤袋', rows, opts);
+  };
+
+  WD.panelMarket = function (s) {
+    var rows = [], opts = [];
+    rows.push(line('天机坊市 · 云栖的铺子。她算账从不出错。'));
+    rows.push(div());
+    var stock = ['juqi', 'juqi2', 'huichun', 'huichun2', 'ningling', 'jiedu', 'qingxin', 'huofu', 'dunfu', 'hufu', 'zhuji', 'jiejing', 'jindan', 'juling', 'mijuan', 'dimai', 'chiyan', 'leizhu', 'ningcao', 'huoling', 'bingxin', 'feijian', 'lingdun'];
+    stock.forEach(function (id) {
+      var it = D.items[id];
+      var price = Math.round(it.price * (1 + (Math.random() * 0.1 - 0.05)));
+      var m = s.me;
+      var disc = m.xianzi >= 3 ? 0.9 : 1;
+      price = Math.round(price * disc);
+      rows.push(line(it.name + '  ' + price + ' 灵石  ' + it.desc));
+      opts.push(opt('买', '购 ' + it.name + '（' + price + '）', null, 'buy', id + ':' + price));
+    });
+    opts.push(opt('Z', '返回', null, 'home', null));
+    rows.push(div());
+    rows.push(meta('灵石 ' + s.me.stones + ' · 仙姿折扣 ' + (s.me.xianzi >= 3 ? '九折' : '无')));
+    return sc('gold', '坊市', rows, opts);
+  };
+
+  WD.panelSect = function (s) {
+    var m = s.me, rows = [], opts = [];
+    if (!m.sect) {
+      rows.push(line('青云宗山门巍峨，执事弟子正在登记新入门的凡人。'));
+      rows.push(meta('入门试炼：心神问询与一段石阶。修为太低者也可能被刷下。'));
+      opts.push(opt('A', '参加入门试炼', '机缘', 'sectJoin', null));
+      opts.push(opt('Z', '返回', null, 'home', null));
+      return sc('sky', '青云宗', rows, opts);
+    }
+    rows.push(line('青云宗 · ' + m.sect.rank + ' · 贡献 ' + m.sect.contrib));
+    rows.push(bar('贡献', String(m.sect.contrib), Math.min(100, Math.round(m.sect.contrib / 18)), C.sky));
+    rows.push(div());
+    D.sect.tasks.forEach(function (t, i) {
+      rows.push(line(t.name + '：' + t.desc + '（' + t.months + ' 月，贡献 +' + t.contrib + '，灵石 +' + t.stones + '）'));
+      opts.push(opt(String.fromCharCode(65 + i), '领 ' + t.name + ' 任务', t.risk > 0.5 ? '风险' : null, 'sectTask', t.id));
+    });
+    rows.push(div());
+    rows.push(line('藏经阁：以贡献换取功法 · 玄阶 150 · 地阶 600 · 天阶 1800'));
+    opts.push(opt('X', '换玄阶功法（贡献 150）', null, 'sectTech', '玄'));
+    opts.push(opt('Y', '换地阶功法（贡献 600）', null, 'sectTech', '地'));
+    if (m.sect.rank === '真传弟子' || m.sect.rank === '长老') opts.push(opt('T', '入藏经阁顶层（天阶 1800）', '机缘', 'sectTech', '天'));
+    var idx = D.sect.ranks.indexOf(m.sect.rank);
+    if (idx < D.sect.ranks.length - 1) {
+      var need = D.sect.need[idx + 1];
+      opts.push(opt('P', '晋升 ' + D.sect.ranks[idx + 1] + '（需贡献 ' + need + '）', '机缘', 'sectPromote', null));
+    }
+    opts.push(opt('Z', '返回', null, 'home', null));
+    return sc('sky', '宗门 · 青云宗', rows, opts);
+  };
+
+  WD.panelDao = function (s) {
+    var rows = [], opts = [];
+    rows.push(line('感悟 ' + s.me.insight + ' · 悟道点 ' + s.me.daoPts));
+    rows.push(meta('观想可积感悟，百点感悟化一点悟道点。'));
+    rows.push(div());
+    D.daoTree.forEach(function (b, i) {
+      var lv = s.me.daoTree[b.id] || 0;
+      rows.push(line(b.name + ' Lv.' + lv + '/' + b.max + '  ' + b.desc));
+      opts.push(opt(String(i + 1), '点拨 ' + b.name + '（1 点）', null, 'daoUp', b.id));
+    });
+    opts.push(opt('A', '观想一月（感悟 +）', null, 'daowu', null));
+    opts.push(opt('Z', '返回', null, 'home', null));
+    return sc('bamboo', '悟道', rows, opts);
+  };
+
+  WD.panelLove = function (s) {
+    var rows = [], opts = [];
+    D.npcs.forEach(function (n, i) {
+      var rec = s.npcs[n.id] || { aff: 0 };
+      var where = D.regions.filter(function (r) { return r.id === n.region; })[0];
+      var state = rec.aff >= 80 ? '道侣' : rec.aff >= 60 ? '暧昧' : rec.aff >= 40 ? '知己' : rec.aff >= 20 ? '相识' : '陌生';
+      rows.push(line(n.name + ' · ' + n.title + ' · ' + state + ' ' + rec.aff + ' · 在 ' + (where ? where.name : '?')));
+      rows.push(meta('  ' + n.desc));
+      if (s.me.region === n.region) {
+        opts.push(opt(String(i + 1), '与 ' + n.name + ' 说话', '情缘', 'talk', n.id));
+        opts.push(opt('·', '送 ' + n.name + ' 一件礼', '情缘', 'giftPanel', n.id));
+        if (rec.aff >= 60) opts.push(opt('·', '与 ' + n.name + ' 双修', '情缘', 'dual', n.id));
+        if (rec.aff >= 80 && !s.flags.partner) opts.push(opt('·', '与 ' + n.name + ' 结为道侣', '情缘', 'confess', n.id));
+      }
+      rows.push(div());
+    });
+    rows.push(meta('全性向：感情不因性别受限，也可止步于师徒、结义、宿敌。'));
+    opts.push(opt('Z', '返回', null, 'home', null));
+    return sc('pink', '情缘', rows, opts);
+  };
+
+  WD.panelSkill = function (s) {
+    var rows = [], opts = [];
+    for (var k in D.skills) {
+      rows.push(line(D.skills[k] + ' ' + D.skillLevels[s.me.skills[k]] + '（经验 ' + s.me.skillExp[k] + '/100）'));
+    }
+    rows.push(div());
+    D.recipes.forEach(function (r, i) {
+      var can = true;
+      for (var id in r.need) if (!WD.hasItem(s, id, r.need[id])) can = false;
+      rows.push(line('丹方 ' + r.name + '：' + Object.keys(r.need).map(function (id) { return D.items[id].name + '×' + r.need[id]; }).join('，') + (can ? '（可炼）' : '（缺料）')));
+      if (can) opts.push(opt(String(i + 1), '开炉炼 ' + r.name, null, 'alchemy', r.id));
+    });
+    opts.push(opt('Z', '返回', null, 'home', null));
+    return sc('bamboo', '技艺', rows, opts);
+  };
+
+  WD.panelHelp = function (s) {
+    var rows = [];
+    rows.push(line('修炼：打坐一月，按资质、灵根、功法、灵气、心境结算修为。'));
+    rows.push(line('突破：修为满可冲击。小境界失败跌三成修为；大境界需丹或宝，失败会伤，可能跌境、可能死。'));
+    rows.push(line('渡劫：人道无雷劫，地道一二道，天道三道。功德可化雷，业力招重雷。'));
+    rows.push(line('游历：出门一月。境界不足者去险地，会真的死。'));
+    rows.push(line('情缘：送礼、论道、双修涨好感。好感 80 可结道侣。全性向，不限性别。'));
+    rows.push(line('时间：聊天、送礼、参悟、修建等每个行动都算一个月；修炼、闭关、游历也一样。一个月只能做一件事。'));
+    rows.push(line('自由行动：输入框里写什么都行，天道会酌情裁定。'));
+    rows.push(div());
+    rows.push(meta('本作无主角光环。死就是死，寿元到了就是到了。'));
+    rows.push(meta('指令：面板 修炼 突破 悟道 洞府 地图 背包 坊市 宗门 技艺 情缘 对话 存档 帮助'));
+    return sc('jade', '帮助', rows, [opt('Z', '返回', null, 'home', null)]);
+  };
+
+  /* ============ 行动分发 ============ */
+  WD.act = function (s, name, arg) {
+    var m = s.me, out = { story: [], scene: null };
+    if (s.ending && name !== 'restart') return { story: [], scene: WD.ending(s, s.ending.type, s.ending.text) };
+
+    function finish(story, scene) {
+      if (!scene) scene = WD.homeScene(s);
+      return { story: story || [], scene: scene };
+    }
+
+    switch (name) {
+      case 'home': return { story: [], scene: WD.homeScene(s) };
+      case 'help': return { story: [], scene: WD.panelHelp(s) };
+      case 'cave': return { story: [], scene: WD.panelCave(s) };
+      case 'map': return { story: [], scene: WD.panelMap(s) };
+      case 'secretPanel': return { story: [], scene: WD.panelSecret(s) };
+      case 'bag': return { story: [], scene: WD.panelBag(s) };
+      case 'market': return { story: [], scene: WD.panelMarket(s) };
+      case 'sect': return { story: [], scene: WD.panelSect(s) };
+      case 'dao': return { story: [], scene: WD.panelDao(s) };
+      case 'love': return { story: [], scene: WD.panelLove(s) };
+      case 'skill': return { story: [], scene: WD.panelSkill(s) };
+      case 'status': return { story: [], scene: null };
+
+      case 'cultivate': {
+        var r1 = WD.tick(s, 1, 'normal');
+        var st = ['你在蒲团上坐了一月，吐纳如常。'];
+        if (m.hp < m.hpMax * 0.5) st = ['你带着伤打坐，气血翻涌，效率打了折。'];
+        return finish(st.concat(r1.story), r1.scene);
+      }
+
+      case 'closePanel': {
+        return {
+          story: [], scene: sc('violet', '闭关', [
+            line('闭关期间，岁月照样在走。境界不到家的人，闭得太久就是坐化。'),
+            meta('当前还需约 ' + WD.monthsToFull(s) + ' 个月方能填满这一阶修为。')
+          ], [
+            opt('A', '闭关三月', null, 'close', 3),
+            opt('B', '闭关一年', null, 'close', 12),
+            opt('C', '闭关三年（凶险）', '风险', 'close', 36),
+            opt('D', '返回', null, 'home', null)
+          ])
+        };
+      }
+      case 'close': {
+        var months = parseInt(arg, 10) || 3;
+        var before = s.me.prog;
+        var r2 = WD.tick(s, months, 'closed');
+        var gained = Math.round(s.me.prog - before) + (months > 1 ? 0 : 0);
+        var st2 = ['你入静闭死关。'];
+        if (months >= 12) st2 = ['你封了洞府，一闭就是 ' + (months / 12) + ' 年。'];
+        if (r2.scene) return finish(st2.concat(r2.story), r2.scene);
+        return finish(st2.concat(r2.story, ['出关。这一关修为涨了 ' + gained + ' 点，寿元短了 ' + months + ' 个月。', '你对着水面照了照，好像又老了一点。']), WD.homeScene(s));
+      }
+
+      case 'breakPanel': return { story: [], scene: WD.breakScene(s) };
+
+      case 'breakSmall': {
+        var need = WD.need(s);
+        if (m.sub >= 3) return { story: ['已是本境圆满，该求大境界了。'], scene: WD.breakScene(s) };
+        if (m.prog < need && arg !== 'force') return finish(['修为未满，你按下念头，继续打坐。'], WD.homeScene(s));
+        var force = arg === 'force';
+        var chance = WD.clamp(42 + m.attrs.wu * 2.2 + m.attrs.dao * 0.8 - m.realm * 5 - m.sub * 3 - (force && m.prog < need ? 25 : 0), 5, 95);
+        var r = WD.roll100();
+        if (r <= chance) {
+          m.sub++; m.prog = 0;
+          WD.addGrow(s, 'wu', 10);
+          WD.recalc(s);
+          return finish(['壁障如薄纸，一捅就破。你踏入' + D.subs[m.sub] + '，心头一松。'], WD.homeScene(s));
+        }
+        m.prog = Math.round(need * 0.7);
+        m.hp = Math.round(m.hp * 0.85);
+        if (m.hp <= 0) return { story: [], scene: WD.checkDeath(s) || WD.ending(s, '陨落') };
+        return finish(['气机逆冲，你被自己撞了回来，气血翻腾，修为跌回七成。'], WD.homeScene(s));
+      }
+
+      case 'breakBig': {
+        return WD.doBreakBig(s, arg);
+      }
+
+      case 'ascendPick': {
+        return WD.ascendPick(s, arg);
+      }
+
+      case 'travel': {
+        var reg = null;
+        D.regions.forEach(function (x) { if (x.id === arg) reg = x; });
+        if (!reg) return finish([''], WD.homeScene(s));
+        if (reg.danger > m.realm + 1) {
+          return {
+            story: [], scene: sc('red', '临行 · 危险', [
+              warn('以你 ' + WD.realmLabel(s) + ' 的修为去 ' + reg.name + '，是送死。'),
+              line(reg.desc),
+              meta('那里的空气都能压碎你的骨头。去，还是不去？')
+            ], [
+              opt('A', '仍然前往（极险）', '风险', 'travelGo', reg.id),
+              opt('B', '算了，回去修炼', '平和', 'home', null)
+            ])
+          };
+        }
+        return WD.travelGo(s, reg.id);
+      }
+
+      case 'travelGo': return WD.travelGo(s, arg);
+
+      case 'secret': {
+        var sec = null;
+        D.secrets.forEach(function (x) { if (x.id === arg) sec = x; });
+        if (!sec) return finish([], WD.homeScene(s));
+        if (sec.min > m.realm + 1) {
+          return {
+            story: [], scene: sc('red', '秘境 · 危险', [
+              warn(sec.name + ' 不是你这个境界该进的地方。'),
+              line(sec.desc + '。里面死过很多人，他们的尸骨还堆在入口。'),
+              meta('若执意入内，生死由天。')
+            ], [
+              opt('A', '入内（极险）', '风险', 'secretGo', sec.id),
+              opt('B', '退出', '平和', 'home', null)
+            ])
+          };
+        }
+        return WD.secretGo(s, sec.id);
+      }
+
+      case 'secretGo': return WD.secretGo(s, arg);
+
+      case 'marketBuy': break;
+
+      case 'buy': {
+        var parts = String(arg).split(':');
+        var id = parts[0], price = parseInt(parts[1], 10) || D.items[id].price;
+        if (m.stones < price) return finish(['你摸遍全身，灵石不够。云栖笑得很客气，把你请了出去。'], WD.panelMarket(s));
+        m.stones -= price;
+        WD.addItem(s, id, 1);
+        return finish(['你付了 ' + price + ' 灵石，把' + D.items[id].name + '收进乾坤袋。'], WD.panelMarket(s));
+      }
+      case 'sell': {
+        var it = D.items[arg];
+        if (!it || !WD.takeItem(s, arg, 1)) return finish(['', ], WD.panelBag(s));
+        var get = Math.round(it.price * 0.5);
+        m.stones += get;
+        return finish(['你把' + it.name + '卖了 ' + get + ' 灵石。'], WD.panelBag(s));
+      }
+      case 'use': {
+        var item = D.items[arg];
+        if (!item || !WD.takeItem(s, arg, 1)) return finish([], WD.panelBag(s));
+        var u = item.use || {};
+        var msg = [];
+        if (u.hp) { m.hp = Math.min(m.hpMax, m.hp + u.hp); msg.push('气血 +' + u.hp); }
+        if (u.mp) { m.mp = Math.min(m.mpMax, m.mp + u.mp); msg.push('灵力 +' + u.mp); }
+        if (u.prog) { WD.addProg(s, u.prog); msg.push('修为 +' + u.prog); }
+        if (u.cure) { if (m.injury && m.injury.level === '重伤') { m.injury.level = '轻伤'; msg.push('伤势减轻'); } }
+        if (u.calm) { s.me.statuses = s.me.statuses.filter(function (x) { return x.name !== '心魔缠身'; }); msg.push('心魔暂退'); }
+        if (item.learn) {
+          var pool = D.techByRank[item.learn] || ['changchun'];
+          var tid = WD.pick(pool);
+          m.tech = tid; m.techName = D.techs[tid].name; m.techCoef = D.techs[tid].coef; m.techRank = D.techs[tid].rank;
+          msg.push('参悟残卷，习得' + m.techName + '（' + m.techRank + '，修炼 ×' + m.techCoef.toFixed(1) + '）');
+        }
+        if (!msg.length) msg.push('什么也没发生');
+        return finish([item.use && item.use.prog ? '服下' + item.name + '，' : '你参悟了' + item.name + '，'].concat([msg.join('，') + '。']), WD.panelBag(s));
+      }
+      case 'equip': {
+        var eq = D.items[arg];
+        if (!eq) return finish([], WD.panelBag(s));
+        if (eq.atk) m.equip.weapon = arg; else m.equip.armor = arg;
+        return finish(['你换上' + eq.name + '，'+ (eq.atk ? '锋芒' : '气息') + '稳了些。'], WD.panelBag(s));
+      }
+      case 'ponder': {
+        s.me.insight += 40 + m.attrs.wu;
+        WD.takeItem(s, 'yujian', 1);
+        return finish(['你摩挲玉简，读出一段残缺的道诀。感悟 +' + (40 + m.attrs.wu) + '。'], WD.panelBag(s));
+      }
+
+      case 'caveUp': {
+        var nxt = null;
+        WD.qiNext.forEach(function (q) { if (!nxt && WD.qiCoef[q[0]] > WD.qiCoef[m.cave.qi]) nxt = q; });
+        if (!nxt) return finish(['洞府灵气已至洞天，再无可升。'], WD.panelCave(s));
+        if (m.stones < nxt[1]) return finish(['灵石不够，聚灵阵摆不出来。'], WD.panelCave(s));
+        m.stones -= nxt[1];
+        m.cave.qi = nxt[0];
+        return finish(['你请人改了三日地脉，洞府灵气转为' + nxt[0] + '。'], WD.panelCave(s));
+      }
+      case 'facUp': {
+        if (m.stones < 150) return finish(['灵石不够。'], WD.panelCave(s));
+        m.stones -= 150;
+        m.cave.fac[arg] = (m.cave.fac[arg] || 0) + 1;
+        return finish([arg + ' 升到 Lv.' + m.cave.fac[arg] + '。'], WD.panelCave(s));
+      }
+
+      case 'sectJoin': {
+        var ch = 55 + m.attrs.dao * 2 + (m.xianzi >= 3 ? 10 : 0) - m.realm * 4;
+        if (WD.roll100() <= ch) {
+          m.sect = { rank: '外门弟子', contrib: 0 };
+          m.stones += 50;
+          m.fame += 10;
+          return finish(['石阶九十九级，你走上去时腿在抖，但没有停。执事看了你一眼："外门，明日卯时上工。"'], WD.panelSect(s));
+        }
+        return finish(['试炼未过。执事把名字划掉，没有多看你一眼。'], WD.panelSect(s));
+      }
+      case 'sectTask': {
+        if (!m.sect) return finish(['你还不是青云宗的人。'], WD.panelSect(s));
+        var task = null;
+        D.sect.tasks.forEach(function (t) { if (t.id === arg) task = t; });
+        if (!task) return finish([], WD.panelSect(s));
+        var tt = WD.tick(s, task.months, 'work');
+        m.sect.contrib += task.contrib;
+        m.stones += task.stones;
+        m.fame += 3;
+        var msg = ['你领了' + task.name + '的差事，' + task.months + ' 个月后交差。贡献 +' + task.contrib + '，灵石 +' + task.stones + '。'];
+        if (tt.scene) return finish(msg.concat(tt.story), tt.scene);
+        if (task.risk > 0.5 && Math.random() < task.risk) {
+          var foe = { name: '拦路妖修', r: Math.min(6, m.realm + 1), hp: 100 + m.realm * 160, atk: 12 + m.realm * 13, def: 3 + m.realm * 4, loot: ['huichun'] };
+          return finish(msg.concat(tt.story), sc('red', '差事生变', [
+            line('归途中有人拦路，刀已经出鞘。'),
+            warn('对方境界高于你。')
+          ], [opt('A', '战', '风险', 'cbt', foe), opt('B', '丢下灵石逃', '风险', 'fleeEvent', null)]));
+        }
+        return finish(msg.concat(tt.story), WD.panelSect(s));
+      }
+      case 'sectTech': {
+        var price = { '玄': 150, '地': 600, '天': 1800 }[arg] || 150;
+        if (!m.sect) return finish(['你还不是青云宗的人。'], WD.panelSect(s));
+        if (m.sect.contrib < price) return finish(['贡献不够，守阁弟子把你拦在门外。'], WD.panelSect(s));
+        var pool = D.techByRank[arg] || ['changchun'];
+        var tid = WD.pick(pool);
+        m.sect.contrib -= price;
+        m.tech = tid; m.techName = D.techs[tid].name; m.techCoef = D.techs[tid].coef; m.techRank = D.techs[tid].rank;
+        return finish(['你在藏经阁坐了一月，习得' + m.techName + '（' + m.techRank + '，修炼 ×' + m.techCoef.toFixed(1) + '）。'], WD.panelSect(s));
+      }
+
+      case 'sectPromote': {
+        if (!m.sect) return finish(['你还不是青云宗的人。'], WD.panelSect(s));
+        var idx = D.sect.ranks.indexOf(m.sect.rank);
+        var needC = D.sect.need[idx + 1];
+        if (m.sect.contrib < needC) return finish(['贡献不够，执事连眼皮都没抬。'], WD.panelSect(s));
+        m.sect.contrib -= needC;
+        m.sect.rank = D.sect.ranks[idx + 1];
+        m.fame += 20;
+        m.stones += 100;
+        return finish(['你晋为' + m.sect.rank + '。领了新腰牌，也多了新差事。'], WD.panelSect(s));
+      }
+
+      case 'talk': return WD.talk(s, arg);
+      case 'giftPanel': return WD.giftPanel(s, arg);
+      case 'gift': {
+        var gp = String(arg).split(':'); return WD.gift(s, gp[0], gp[1]);
+      }
+      case 'dual': return WD.dual(s, arg);
+      case 'confess': return WD.confess(s, arg);
+
+      case 'daowu': {
+        var t2 = WD.tick(s, 1, 'normal');
+        s.me.insight += 10 + Math.round(m.attrs.wu * 0.8);
+        var st3 = ['你观想云气一月，笔记添了几页。感悟 +' + (10 + Math.round(m.attrs.wu * 0.8)) + '。'];
+        if (s.me.insight >= 100) {
+          s.me.insight -= 100; s.me.daoPts++;
+          st3.push('积思成悟，你多了一点悟道点。');
+        }
+        if (t2.scene) return finish(st3.concat(t2.story), t2.scene);
+        return finish(st3.concat(t2.story), WD.panelDao(s));
+      }
+      case 'daoUp': {
+        if (s.me.daoPts <= 0) return finish(['悟道点不足，先观想。'], WD.panelDao(s));
+        var b = null;
+        D.daoTree.forEach(function (x) { if (x.id === arg) b = x; });
+        if (!b || (s.me.daoTree[arg] || 0) >= b.max) return finish(['这一脉已到尽头。'], WD.panelDao(s));
+        s.me.daoPts--;
+        s.me.daoTree[arg] = (s.me.daoTree[arg] || 0) + 1;
+        if (arg === 'ti') WD.recalc(s);
+        return finish(['你点亮了' + b.name + '一层。'], WD.panelDao(s));
+      }
+      case 'alchemy': return WD.alchemy(s, arg);
+
+      case 'plant': {
+        if (m.stones < 30) return finish(['灵石不够买种子。'], WD.panelCave(s));
+        m.stones -= 30;
+        m.cave.plant = 3;
+        return finish(['你把凝气草的种子埋进灵田，浇了半桶灵泉水。'], WD.panelCave(s));
+      }
+
+      case 'eventKarma': { m.karma += parseInt(arg, 10) || 1; return finish(['你转身离开。身后传来惨叫，你没有回头。业力 +' + arg + '。'], WD.homeScene(s)); }
+      case 'eventMerit': { m.merit += 1; return finish(['你传了讯。三日后宗门执事带人下山，还顺手记了你一功。功德 +1。'], WD.homeScene(s)); }
+      case 'payOff': {
+        var cost = parseInt(arg, 10) || 100;
+        if (m.stones < cost) return finish(['你掏不出这些灵石。对方笑了，笑得很冷。'], WD.homeScene(s));
+        m.stones -= cost;
+        return finish(['你把灵石倒在桌上。对方数完，收刀走了。你保住一条命，丢了 ' + cost + ' 灵石。'], WD.homeScene(s));
+      }
+      case 'fleeEvent': {
+        var fc = 0.35 + m.attrs.dun * 0.03;
+        if (Math.random() < fc) return finish(['你连滚带爬地跑了，鞋都跑丢一只。命保住了。'], WD.homeScene(s));
+        m.hp = Math.round(m.hp * 0.4);
+        var dd = WD.checkDeath(s);
+        if (dd) return { story: [], scene: dd };
+        return finish(['你没跑掉，被追上来打了一顿，丢了些灵石，捡回半条命。'], WD.homeScene(s));
+      }
+      case 'buyMystery': {
+        var cost2 = parseInt(arg, 10) || 60;
+        if (m.stones < cost2) return finish(['你摸遍钱袋，不够。摊主把玉简收了回去。'], WD.homeScene(s));
+        m.stones -= cost2;
+        WD.addItem(s, 'yujian', 1);
+        return finish(['你买下那枚玉简。拿在手里，微微发烫。'], WD.homeScene(s));
+      }
+      case 'auction': {
+        if (arg === 'xishui') {
+          if (m.stones < 400) return finish(['你举了两次牌就放下了。'], WD.homeScene(s));
+          m.stones -= 400; m.attrs.zi += 1;
+          return finish(['你拍下洗髓丹，当场服了。资质 +1。'], WD.homeScene(s));
+        }
+        if (m.stones < 700) return finish(['你举到 650 就停了手。'], WD.homeScene(s));
+        m.stones -= 700;
+        WD.addItem(s, 'feijian', 1);
+        m.arts.push('taixujian');
+        return finish(['断剑到手，剑身上有一道极淡的剑意。你悟了一门剑诀。'], WD.homeScene(s));
+      }
+      case 'closeScene': return finish([], WD.homeScene(s));
+      case 'restart': return { story: [], scene: null, restart: true };
+
+      case 'custom': return WD.custom(s, arg);
+      case 'cbt': {
+        if (name === 'cbt') { WD.startCombat(s, arg); return { story: [], scene: WD.combatScene(s) }; }
+      }
+      /* fallthrough */
+    }
+    if (name === 'combat') return WD.combatAct(s, arg);
+    return finish([], WD.homeScene(s));
+  };
+
+  /* ============ 行动耗时 ============ */
+  var MONTH_ACTIONS = { talk: 1, gift: 1, confess: 1, ponder: 1, plant: 1, caveUp: 1, facUp: 1, sectTech: 1, sectPromote: 1 };
+  var actInner = WD.act;
+  WD.act = function (s, name, arg) {
+    var res = actInner(s, name, arg);
+    if (MONTH_ACTIONS[name] && res && !s.ending) {
+      var t = WD.tick(s, 1, 'none');
+      res.story = (res.story || []).concat(['这一来一回，一个月就过去了。']).concat(t.story || []);
+      if (t.scene) res.scene = t.scene;
+      else if (!res.scene) res.scene = WD.homeScene(s);
+    }
+    return res;
+  };
+
+  WD.reqHuman = function (realm) {
+    var arr = ['zhuji', 'jiejing', 'jindan', 'juling', 'yuanying', 'huashen', 'wudao', 'yuhua', 'dengxian'];
+    return arr[Math.max(0, Math.min(8, realm))];
+  };
+  WD.reqMat = function (realm) {
+    var arr = ['dimai', 'dimai', 'chiyan', 'chiyan', 'xuanbing', 'xuanbing', 'xingchen', 'xingchen', 'xingchen'];
+    return arr[Math.min(realm, 8)];
+  };
+
+  /* ============ 大突破 ============ */
+  WD.breakScene = function (s) {
+    var m = s.me, rows = [], opts = [];
+    var need = WD.need(s);
+    rows.push(line('当前 ' + WD.realmLabel(s) + ' · 修为 ' + Math.round(m.prog) + '/' + need));
+    if (m.sub < 3) {
+      rows.push(meta('小境界突破：无雷劫，失败跌回七成修为。'));
+      if (m.prog >= need) opts.push(opt('A', '冲击 ' + D.subs[m.sub + 1], '机缘', 'breakSmall', null));
+      else rows.push(warn('修为未满，强行冲关必遭反噬。'));
+      if (m.prog < need) opts.push(opt('B', '强行冲关（极险）', '风险', 'breakSmall', 'force'));
+    } else {
+      rows.push(meta('大境界突破：人道需突破丹，地道需天材地宝，天道再加灵珠并渡三道雷劫。'));
+      rows.push(line('人道 需 ' + (D.items[WD.reqHuman(m.realm)].name) + '（存 ' + WD.countItem(s, WD.reqHuman(m.realm)) + '）'));
+      rows.push(line('地道 需 ' + (D.items[WD.reqMat(m.realm)].name) + '（存 ' + WD.countItem(s, WD.reqMat(m.realm)) + '）'));
+      rows.push(line('天道 需 天材 + 灵珠（存 ' + (WD.countItem(s, 'leizhu') + WD.countItem(s, 'wuxingzhu')) + '）'));
+      var base = D.breakBase[m.realm];
+      var ch0 = base + (m.attrs.wu - 10) * 0.012 + (m.attrs.dao - 10) * 0.008 + m.merit * 0.0015 - m.karma * 0.002 - (m.injury ? 0.12 : 0);
+      var pct = function (v) { return Math.round(WD.clamp(v, 0.03, 0.97) * 100); };
+      rows.push(meta('天机推演 · 成算：人道 ' + pct(ch0) + '% · 地道 ' + pct(ch0 - 0.03) + '% · 天道 ' + pct(ch0 - 0.14) + '%'));
+      rows.push(meta('推演只是推演。雷劫落下时，没人替你数第几道。'));
+      if (m.prog < need) rows.push(warn('修为未满，破境必败。'));
+      opts.push(opt('A', '人道破境（成算较高，加成低）', '平和', 'breakBig', 'human'));
+      opts.push(opt('B', '地道破境（成算中等，加成中）', '风险', 'breakBig', 'earth'));
+      opts.push(opt('C', '天道破境（成算最低，雷劫最重）', '风险', 'breakBig', 'heaven'));
+    }
+    opts.push(opt('Z', '返回', null, 'home', null));
+    return sc('violet', '冲击境界', rows, opts);
+  };
+
+  WD.doBreakBig = function (s, mode) {
+    var m = s.me, story = [];
+    if (m.prog < WD.need(s)) return { story: ['修为未满，你强行运功，气机一泄，坐回原地。'], scene: WD.homeScene(s) };
+    var target = m.realm + 1;
+    var needItem = WD.reqHuman(m.realm);
+    var matItem = WD.reqMat(m.realm);
+    if (mode === 'human' && !WD.hasItem(s, needItem)) return { story: ['没有' + D.items[needItem].name + '，你连门都摸不到。'], scene: WD.panelMarket(s) };
+    if (mode === 'earth' && !WD.hasItem(s, matItem)) return { story: ['缺' + D.items[matItem].name + '，地道破境无从谈起。'], scene: WD.homeScene(s) };
+    if (mode === 'heaven' && (!WD.hasItem(s, matItem) || WD.countItem(s, 'leizhu') + WD.countItem(s, 'wuxingzhu') < 1)) {
+      return { story: ['天道破境需天材与灵珠，你两样都缺。'], scene: WD.homeScene(s) };
+    }
+
+    var base = D.breakBase[m.realm];
+    var ch = base + (m.attrs.wu - 10) * 0.012 + (m.attrs.dao - 10) * 0.008 + m.merit * 0.0015 - m.karma * 0.002 - (m.injury ? 0.12 : 0);
+    if (mode === 'earth') ch -= 0.03;
+    if (mode === 'heaven') ch -= 0.14;
+    ch = WD.clamp(ch, 0.03, 0.97);
+
+    /* 雷劫 */
+    var bolts = mode === 'human' ? 0 : (mode === 'earth' ? 2 : 3);
+    var boltDmg = 0;
+    var i, msg = [];
+    for (i = 0; i < bolts; i++) {
+      if (m.merit >= 20 + i * 15) { m.merit -= 15; msg.push('功德化去一道雷。'); continue; }
+      var d = Math.round(m.hpMax * (0.20 + m.realm * 0.02) * (1 - Math.min(0.5, m.merit * 0.01)) * (1 + m.karma * 0.004));
+      m.hp -= d; boltDmg += d;
+      msg.push('第' + (i + 1) + '道雷落下，气血 -' + d + '。');
+      if (m.hp <= 0) break;
+    }
+    if (m.hp <= 0) {
+      var save = WD.hasItem(s, 'yaowang');
+      if (save) { WD.takeItem(s, 'yaowang'); m.hp = 1; msg.push('药王令碎了，替你挡了最后一口气。'); }
+      else {
+        m.hp = 0;
+        s.me.deaths++;
+        return { story: msg.concat(['雷光吞没了你。']), scene: WD.ending(s, '陨落', '你死在' + D.realms[target] + '劫的第三道雷下。天道没有看你一眼。') };
+      }
+    }
+    if (mode === 'human') { if (WD.takeItem(s, needItem, 1)) story.push('你服下' + D.items[needItem].name + '。'); }
+    else { WD.takeItem(s, matItem, 1); if (mode === 'heaven') { if (!WD.takeItem(s, 'leizhu', 1)) WD.takeItem(s, 'wuxingzhu', 1); } }
+
+    var roll = WD.roll100();
+    if (roll <= Math.round(ch * 100)) {
+      m.realm = target;
+      m.sub = 0; m.prog = 0;
+      if (mode === 'heaven') { m.attrs.zi += 2; m.attrs.wu += 2; m.attrs.dao += 2; }
+      if (mode === 'earth') { m.attrs.zi += 1; m.attrs.dao += 1; }
+      m.hp = Math.round(m.hpMax * 0.55);
+      WD.recalc(s);
+      m.lifeMax = D.lifeSpan[m.realm];
+      s.flags.ascendPicks = WD.rollPicks();
+      s.flags.breakMode = mode;
+      return {
+        story: story.concat(msg, ['雷散云开。你踏入' + D.realms[m.realm] + '。天地在你眼里换了一副样子。']),
+        scene: WD.ascendScene(s)
+      };
+    }
+
+    /* 失败 */
+    m.prog = Math.round(WD.need(s) * 0.3);
+    m.injury = { level: '重伤', months: 6 };
+    m.hp = Math.round(m.hp * 0.4);
+    WD.recalc(s);
+    story.push('气机崩了。');
+    if (m.realm >= 5 && Math.random() < 0.4) {
+      m.realm = Math.max(0, m.realm - 1); m.sub = 3; m.prog = 0;
+      story.push('境界跌落一阶。');
+    } else if (Math.random() < 0.3) {
+      m.sub = Math.max(0, m.sub - 1);
+      story.push('境界跌回' + WD.realmLabel(s) + '。');
+    }
+    var dd = WD.checkDeath(s);
+    if (dd) return { story: story.concat(msg), scene: dd };
+    return {
+      story: story.concat(msg, ['你瘫在地上，浑身是血。失败就是这样：不是一句"再接再厉"，是实打实的伤，是几年白修。']),
+      scene: WD.homeScene(s)
+    };
+  };
+
+  WD.rollPicks = function () {
+    var pool = [
+      { id: 'jianxin', name: '剑心通明', desc: '剑系威力 +20%' },
+      { id: 'danyao', name: '丹药精通', desc: '炼丹 +1 级' },
+      { id: 'qiyun', name: '气运如虹', desc: '仙缘 +2' },
+      { id: 'rousheng', name: '肉身成圣', desc: '气血上限 +20%' },
+      { id: 'tianyan', name: '天眼通', desc: '神识 +3，探查无死角' },
+      { id: 'shuangxiu', name: '双修悟道', desc: '双修修为收益 +50%' },
+      { id: 'juling', name: '聚灵体', desc: '修炼 +15%' },
+      { id: 'panShi', name: '心如磐石', desc: '道心 +3，可挡一次心魔' },
+      { id: 'shenxing', name: '万里神行', desc: '遁速 +3' },
+      { id: 'lingshou', name: '灵兽亲和', desc: '御兽 +1 级' },
+      { id: 'xuemou', name: '血魔噬魂', desc: '击杀回血（魔道）' },
+      { id: 'dadao', name: '大道之体', desc: '全系资质 +1（传说）' }
+    ];
+    var picks = [], used = {};
+    while (picks.length < 3) {
+      var p = WD.pick(pool);
+      if (used[p.id]) continue;
+      used[p.id] = 1; picks.push(p);
+    }
+    return picks;
+  };
+
+  WD.ascendScene = function (s) {
+    var rows = [];
+    rows.push(line('一道暖流自丹田升起，天资在骨血里重铸。'));
+    rows.push(meta('任选其一，可叠加。'));
+    var opts = [];
+    s.flags.ascendPicks.forEach(function (p, i) {
+      opts.push(opt(String.fromCharCode(65 + i), p.name + ' · ' + p.desc, '机缘', 'ascendPick', p.id));
+    });
+    return sc('violet', '逆天改命', rows, opts);
+  };
+
+  WD.ascendPick = function (s, id) {
+    var m = s.me;
+    var p = null;
+    s.flags.ascendPicks.forEach(function (x) { if (x.id === id) p = x; });
+    if (!p) return { story: [], scene: WD.homeScene(s) };
+    s.flags.talentPicks = s.flags.talentPicks || [];
+    s.flags.talentPicks.push(id);
+    if (id === 'qiyun') m.attrs.yuan += 2;
+    if (id === 'tianyan') m.attrs.shi += 3;
+    if (id === 'panShi') m.attrs.dao += 3;
+    if (id === 'shenxing') m.attrs.dun += 3;
+    if (id === 'dadao') m.rootCoef += 0.1;
+    if (id === 'juling') m.techCoef += 0.15;
+    if (id === 'rousheng') { m.hpMax = Math.round(m.hpMax * 1.2); m.hp = m.hpMax; }
+    if (id === 'danyao') m.skills.alchemy = Math.min(5, m.skills.alchemy + 1);
+    if (id === 'lingshou') m.skills.beast = Math.min(5, m.skills.beast + 1);
+    WD.recalc(s);
+    s.flags.ascendPicks = null;
+    return { story: ['你得了「' + p.name + '」。'], scene: WD.homeScene(s) };
+  };
+
+  /* ============ 游历 ============ */
+  WD.travelGo = function (s, id) {
+    var rr = null;
+    D.regions.forEach(function (x) { if (x.id === id) rr = x; });
+    if (!rr) return { story: [], scene: WD.homeScene(s) };
+    s.me.region = rr.id;
+    var t = WD.tick(s, 1, 'travel');
+    var story = ['你走了半月，到' + rr.name + '。' + rr.desc];
+    if (t.scene) return { story: story.concat(t.story), scene: t.scene };
+    var enc = WD.wilderness(s, rr);
+    if (enc.scene) return { story: story.concat(t.story, enc.story || []), scene: enc.scene };
+    return { story: story.concat(t.story, enc.story || []), scene: WD.homeScene(s) };
+  };
+
+  WD.wilderness = function (s, reg) {
+    var m = s.me;
+    var r = Math.random();
+    if (r < 0.34) {
+      var ids = ['ningcao', 'ningcao', 'huoling', 'bingxin', 'xuantie'];
+      var id = WD.pick(ids);
+      WD.addItem(s, id, 1 + WD.rand(2));
+      return { story: ['你在山坳里寻到几株' + D.items[id].name + '。'] };
+    }
+    if (r < 0.55) {
+      var st = 20 + WD.rand(40);
+      m.stones += st;
+      return { story: ['你替一户人家驱了邪祟，得 ' + st + ' 块灵石。'] };
+    }
+    if (r < 0.78) {
+      var list = D.enemies[reg.id] || D.enemies.qingyue;
+      var e = JSON.parse(JSON.stringify(WD.pick(list)));
+      if (e.r > m.realm + 1) e.name = e.name + '（气息惊人）';
+      WD.startCombat(s, e);
+      return { story: ['林间窜出一道影子，是' + e.name + '。'], scene: WD.combatScene(s) };
+    }
+    if (r < 0.9) {
+      s.me.insight += 12 + WD.rand(10);
+      return { story: ['你在崖上坐到日落，什么也没得到，只是心里静了一点。感悟 +。'] };
+    }
+    m.hp = Math.max(1, m.hp - Math.round(m.hpMax * 0.1));
+    return { story: ['你踩空了一处塌方，摔进沟里，爬出来时满身是血。'] };
+  };
+
+  WD.secretGo = function (s, id) {
+    var sec = null;
+    D.secrets.forEach(function (x) { if (x.id === id) sec = x; });
+    var m = s.me, story = [], rows = [];
+    var t = WD.tick(s, 1, 'travel');
+    if (t.scene) return { story: story.concat(t.story), scene: t.scene };
+
+    if (id === 'xinmo') {
+      var pass = m.attrs.dao + WD.rand(20) >= 15 + m.realm * 3;
+      if (pass) {
+        m.attrs.dao += 2; s.me.insight += 60;
+        return { story: ['幻境里你重历旧事。出来时，天已经亮了。道心 +2，感悟 +60。'], scene: WD.homeScene(s) };
+      }
+      s.me.statuses.push({ name: '心魔缠身', months: 4 });
+      return { story: ['幻境里你没能走出来。有人把你从阵里拖出来时，你还在喊一个名字。心魔缠身。'], scene: WD.homeScene(s) };
+    }
+
+    var bossList = D.enemies[id] || D.enemies.tongling;
+    var boss = JSON.parse(JSON.stringify(bossList[bossList.length - 1]));
+    var tier = id === 'tongling' ? 1 : id === 'gudong' ? 3 : 4;
+    m.stones += tier * 120;
+    var lootId = tier === 1 ? 'juqi2' : tier === 3 ? 'xuanbing' : 'wuxingzhu';
+    WD.addItem(s, lootId, 1);
+    WD.startCombat(s, boss);
+    return {
+      story: ['秘境入口是一道裂开的光。你踏进去，身后的世界就没了声音。深处有东西醒了。'],
+      scene: WD.combatScene(s)
+    };
+  };
+
+  /* ============ 战斗 ============ */
+  WD.startCombat = function (s, e) {
+    var m = s.me;
+    e.maxhp = e.hp;
+    e.r = e.r || 0;
+    e.def = e.def || 0;
+    s.combat = {
+      e: e, round: 1, shield: 0, dodge: 0, observe: 0, charge: 0,
+      log: ['你与' + e.name + '对峙。'],
+      context: s.flags.combatCtx || 'wild'
+    };
+    s.flags.combatCtx = null;
+  };
+
+  function suppression(pr, er) {
+    var d = pr - er;
+    if (d >= 2) return 2.2;
+    if (d === 1) return 1.6;
+    if (d === 0) return 1;
+    if (d === -1) return 0.4;
+    return 0.12;
+  }
+
+  WD.combatScene = function (s) {
+    var c = s.combat;
+    if (!c) return WD.homeScene(s);
+    var e = c.e, m = s.me;
+    var rows = [];
+    rows.push(line('敌 · ' + e.name + ' · ' + D.realms[e.r] + '期'));
+    rows.push(bar('敌方气血', Math.max(0, Math.round(e.hp)) + '/' + e.maxhp, Math.max(0, Math.round(e.hp / e.maxhp * 100)), C.hp));
+    rows.push(bar('我方气血', Math.round(m.hp) + '/' + m.hpMax, Math.round(m.hp / m.hpMax * 100), C.hp));
+    rows.push(bar('灵力', Math.round(m.mp) + '/' + m.mpMax, Math.round(m.mp / m.mpMax * 100), C.mp));
+    rows.push(div());
+    var diff = m.realm - e.r;
+    if (diff <= -2) rows.push(warn('对方威压如山。你连站稳都难，正面交手等同送死。'));
+    else if (diff === -1) rows.push(warn('对方境界高于你，硬拼凶多吉少。'));
+    else if (diff >= 2) rows.push(meta('对方远弱于你，出手即可了结。'));
+    rows.push(meta('第 ' + c.round + ' 回合 · ' + (c.observe ? '已窥破绽' : '未窥破绽') + (c.shield ? ' · 护体' : '')));
+    c.log.slice(-3).forEach(function (t) { rows.push(meta(t)); });
+
+    var opts = [
+      opt('A', '攻击', null, 'combat', 'attack'),
+      opt('B', '施法（选法术）', null, 'combat', 'artPanel'),
+      opt('C', '防御（减伤五成）', null, 'combat', 'defend'),
+      opt('D', '遁走', '风险', 'combat', 'flee'),
+      opt('E', '服丹', null, 'combat', 'pill'),
+      opt('F', '冷静观察', null, 'combat', 'observe')
+    ];
+    if (WD.countItem(s, 'huofu')) opts.push(opt('G', '用烈火符', '风险', 'combat', 'huofu'));
+    if (s.flags.pet) opts.push(opt('H', '唤战宠', '机缘', 'combat', 'pet'));
+    opts.push(opt('I', '开口说话', null, 'combat', 'talk'));
+    return sc('red', '战斗 · ' + e.name, rows, opts);
+  };
+
+  WD.combatAct = function (s, cmd) {
+    var c = s.combat;
+    if (!c) return { story: [], scene: WD.homeScene(s) };
+    var m = s.me, e = c.e;
+    var msgs = [];
+    var over = false, win = false, fled = false, peaceful = false;
+
+    if (cmd === 'artPanel') {
+      var opts = [];
+      m.arts.forEach(function (id, i) {
+        var a = D.arts[id];
+        if (!a) return;
+        opts.push(opt(String.fromCharCode(65 + i), a.name + '（灵力 ' + a.mp + '）' + (a.power ? ' 威力 ' + a.power : ' 疗伤'), '风险', 'combat', 'art:' + id));
+      });
+      opts.push(opt('Z', '返回', null, 'combat', 'back'));
+      return { story: [], scene: sc('violet', '施法', [line('灵力 ' + Math.round(m.mp) + '/' + m.mpMax)], opts) };
+    }
+    if (cmd === 'back') return { story: [], scene: WD.combatScene(s) };
+
+    /* 玩家行动 */
+    if (cmd === 'attack') {
+      var base = 10 + m.attrs.zi * 0.6 + WD.equipAtk(s);
+      var sup = suppression(m.realm, e.r);
+      var crit = Math.random() < 0.08 + m.attrs.yuan * 0.008;
+      var dmg = Math.max(1, Math.round((base * sup - e.def * 0.5) * (crit ? 1.8 : 1) * (c.observe ? 1.3 : 1)));
+      e.hp -= dmg;
+      msgs.push('你出手击中' + e.name + '，造成 ' + dmg + ' 点伤害' + (crit ? '（暴击）' : '') + '。');
+      c.observe = 0;
+      WD.addGrow(s, 'zi', 1);
+    } else if (cmd.indexOf('art:') === 0) {
+      var aid = cmd.slice(4), a = D.arts[aid];
+      if (!a) return { story: [], scene: WD.combatScene(s) };
+      if (m.mp < a.mp) { msgs.push('灵力不足，法术散了。'); }
+      else {
+        m.mp -= a.mp;
+        if (a.heal) { m.hp = Math.min(m.hpMax, m.hp + a.heal); msgs.push('你捏诀疗伤，气血 +' + a.heal + '。'); }
+        else if (a.dodge) { c.dodge = 1; msgs.push('身法一动，你的影子散在风里。'); }
+        else {
+          var sup2 = suppression(m.realm, e.r);
+          var multi = 1;
+          var best = m.elements[0];
+          if (m.rootId === 'tian' || m.rootId === 'bian') multi = 1.15;
+          if (m.physique === 'jiuyang' && a.el === '火') multi *= 1.3;
+          if (m.physique === 'bingpo' && a.el === '冰') multi *= 1.3;
+          if (m.physique === 'jian' && aid === 'taixujian') multi *= 1.3;
+          if (s.me.daoTree.jian) multi *= 1 + s.me.daoTree.jian * 0.05;
+          var dm = Math.max(1, Math.round((a.power * sup2 * multi * (1 + m.attrs.zi * 0.01)) - e.def * 0.4));
+          e.hp -= dm;
+          msgs.push(a.name + '落在' + e.name + '身上，' + dm + ' 点伤害。');
+          WD.addGrow(s, 'shi', 1);
+        }
+      }
+    } else if (cmd === 'defend') {
+      c.shield = 1;
+      msgs.push('你按住气机，护体灵光浮起。');
+    } else if (cmd === 'flee') {
+      var fc = WD.clamp(0.30 + m.attrs.dun * 0.025 - Math.max(0, e.r - m.realm) * 0.15, 0.05, 0.9);
+      if (Math.random() < fc) { fled = true; over = true; msgs.push('你转身就走，身后的风声渐渐远了。'); }
+      else msgs.push('你没能脱身，被对方黏了上来。');
+    } else if (cmd === 'pill') {
+      if (WD.hasItem(s, 'huichun')) {
+        WD.takeItem(s, 'huichun', 1);
+        m.hp = Math.min(m.hpMax, m.hp + 40);
+        msgs.push('你吞下回春丹，气血 +40。');
+      } else msgs.push('你摸遍乾坤袋，没有丹药。');
+    } else if (cmd === 'huofu') {
+      if (WD.takeItem(s, 'huofu', 1)) {
+        var fd = 28 + m.attrs.shi;
+        e.hp -= fd;
+        msgs.push('烈火符炸开，' + fd + ' 点伤害。');
+      }
+    } else if (cmd === 'pet') {
+      var pd = 8 + Math.round(m.attrs.shi * 0.8);
+      e.hp -= pd;
+      msgs.push('灵雀扑上去啄了一记，' + pd + ' 点伤害。');
+    } else if (cmd === 'observe') {
+      c.observe = 1;
+      msgs.push('你退半步，看清了对方起手的路数。');
+    } else if (cmd === 'talk') {
+      var tc = 0.25 + m.xianzi * 0.08;
+      if (Math.random() < tc && e.r <= m.realm) {
+        over = true; peaceful = true;
+        msgs.push('对方收了势："罢了，不值得。"他走了。');
+      } else msgs.push('"少废话。"对方根本不听。');
+    }
+
+    if (e.hp <= 0) { over = true; win = true; }
+
+    /* 敌方回合 */
+    if (!over) {
+      var eSup = suppression(e.r, m.realm);
+      var ed = Math.round(e.atk * (0.8 + Math.random() * 0.4) * (eSup < 0.5 ? 2.4 : 1) * (c.shield ? 0.5 : 1));
+      if (c.dodge > 0 && Math.random() < 0.5) { msgs.push(e.name + '扑了个空。'); c.dodge = 0; }
+      else {
+        m.hp -= ed;
+        msgs.push(e.name + '还手，你气血 -' + ed + '。');
+      }
+      if (m.hp <= 0) { over = true; }
+      c.shield = 0;
+    }
+
+    c.round++;
+    c.log = c.log.concat(msgs);
+    s.story = s.story.concat(msgs);
+
+    if (over) {
+      if (win) return WD.winCombat(s, e);
+      if (fled) { s.combat = null; return { story: msgs, scene: WD.homeScene(s) }; }
+      if (peaceful) { s.combat = null; return { story: msgs, scene: WD.homeScene(s) }; }
+      return WD.loseCombat(s, e);
+    }
+    return { story: msgs, scene: WD.combatScene(s) };
+  };
+
+  WD.winCombat = function (s, e) {
+    var m = s.me;
+    m.kills++;
+    var gain = Math.round(WD.need(s) * 0.12) + 10;
+    WD.addProg(s, gain);
+    var rows = [], story = ['你斩了' + e.name + '。血溅在靴子上。'];
+    var stones = 20 + e.r * 80 + WD.rand(40);
+    m.stones += stones;
+    story.push('搜身得 ' + stones + ' 灵石。');
+    var lootNames = [];
+    (e.loot || []).forEach(function (id) {
+      if (D.items[id] && Math.random() < 0.8) { WD.addItem(s, id, 1); lootNames.push(D.items[id].name); }
+    });
+    if (lootNames.length) story.push('另得 ' + lootNames.join('、') + '。');
+    if (e.name.indexOf('弟子') >= 0 || e.name.indexOf('少主') >= 0) {
+      m.karma += 3;
+      m.fame += 5;
+      story.push('你杀的是有宗门的人。这世上多了一个记得你脸的人。业力 +3。');
+    }
+    s.combat = null;
+    var dd = WD.checkDeath(s);
+    if (dd) return { story: story, scene: dd };
+    return { story: story, scene: WD.homeScene(s) };
+  };
+
+  WD.loseCombat = function (s, e) {
+    var m = s.me;
+    var diff = e.r - m.realm;
+    var died = false;
+    if (diff >= 2) died = Math.random() < 0.75;
+    else if (diff === 1) died = Math.random() < 0.45;
+    else died = Math.random() < 0.18;
+    if (died && WD.hasItem(s, 'yaowang')) { WD.takeItem(s, 'yaowang'); died = false; m.hp = 1; }
+    if (died) {
+      m.hp = 0;
+      s.combat = null;
+      return { story: ['你倒下了。'], scene: WD.ending(s, '陨落', e.name + '没有再补一刀。没有必要。') };
+    }
+    m.hp = Math.max(1, Math.round(m.hpMax * 0.15));
+    m.injury = { level: '重伤', months: 4 + WD.rand(3) };
+    var lost = Math.round(m.stones * 0.4);
+    m.stones -= lost;
+    WD.recalc(s);
+    s.combat = null;
+    return {
+      story: ['你被打翻在地。醒来时天已经黑了，身上的 ' + lost + ' 块灵石不见了。'],
+      scene: sc('red', '重伤', [
+        warn('重伤在身：属性大损，需静养或丹药。'),
+        meta('可选：养伤闭关，或忍伤行事——后果自负。')
+      ], [
+        opt('A', '闭门养伤（三月）', '平和', 'close', 3),
+        opt('B', '服九转回春丹', '平和', 'use', 'huichun2'),
+        opt('C', '不管，继续做事', '风险', 'home', null)
+      ])
+    };
+  };
+
+  /* ============ NPC ============ */
+  function npcById(id) { var r = null; D.npcs.forEach(function (n) { if (n.id === id) r = n; }); return r; }
+
+  WD.talk = function (s, id) {
+    var n = npcById(id), rec = s.npcs[id];
+    if (!n || !rec) return { story: [], scene: WD.homeScene(s) };
+    var m = s.me;
+    var rows = [], story = [];
+    rows.push(line(n.name + ' · ' + n.title + ' · 好感 ' + rec.aff));
+    rows.push(meta(n.desc));
+    var convo = [];
+    if (rec.aff < 20) convo = ['“有事？”他/她看着你，目光不算热络。', '“你身上的灵气很杂。”'];
+    else if (rec.aff < 40) convo = ['“近来可好？”', '“上次那件事，多谢。”'];
+    else if (rec.aff < 60) convo = ['“你来啦。茶还热着。”', '“我近日在参一部旧典，正缺个人说说话。”'];
+    else convo = ['“你若不来，我就要去找你了。”', '“坐着吧，别急着走。”'];
+    rows.push(line(WD.pick(convo)));
+    var dAff = 2 + WD.rand(3) + (m.xianzi >= 3 ? 1 : 0);
+    rec.aff = Math.min(100, rec.aff + dAff);
+    m.insight += 5;
+    story.push('你与' + n.name + '说了一盏茶的话。好感 +' + dAff + '，感悟 +5。');
+    return {
+      story: story, scene: sc('pink', '对话 · ' + n.name, rows, [
+        opt('A', '再聊一会儿（好感 +）', '情缘', 'talk', id),
+        opt('B', '论道（感悟 +，好感 +）', '平和', 'daoLun', id),
+        opt('C', '送礼', '情缘', 'giftPanel', id),
+        opt('D', '离开', null, 'home', null)
+      ])
+    };
+  };
+
+  WD.giftPanel = function (s, id) {
+    var opts = [], rows = [];
+    var n = npcById(id);
+    rows.push(line('送什么给' + n.name + '？'));
+    rows.push(meta('他/她喜欢：' + n.like.join('、')));
+    ['lingguo', 'juqi2', 'huichun2'].forEach(function (it, i) {
+      if (WD.hasItem(s, it)) opts.push(opt(String.fromCharCode(65 + i), D.items[it].name + ' ×1', '情缘', 'gift', id + ':' + it));
+    });
+    opts.push(opt('S', '送 100 灵石', '平和', 'gift', id + ':stones'));
+    opts.push(opt('Z', '算了', null, 'home', null));
+    return { story: [], scene: sc('pink', '送礼', rows, opts) };
+  };
+
+  WD.gift = function (s, id, what) {
+    var n = npcById(id), rec = s.npcs[id];
+    var add = 0, msg = '';
+    if (what === 'stones') {
+      if (s.me.stones < 100) return { story: ['灵石不够。'], scene: WD.homeScene(s) };
+      s.me.stones -= 100;
+      add = 6 + (n.like.indexOf('灵石') >= 0 ? 6 : 0);
+      msg = '你把灵石推过去。' + n.name + '看了一眼，收下了。';
+    } else {
+      if (!WD.hasItem(s, what)) return { story: [], scene: WD.homeScene(s) };
+      WD.takeItem(s, what, 1);
+      var it = D.items[what];
+      var liked = (what === 'lingguo' && n.like.indexOf('灵果') >= 0) || (what === 'juqi2') || (what === 'huichun2');
+      add = liked ? 12 : 6;
+      if (n.like.indexOf('甜食') >= 0 && what === 'lingguo') add += 4;
+      msg = '你送了一枚' + it.name + '。' + n.name + '收下时，眼神软了一点。';
+    }
+    rec.aff = Math.min(100, rec.aff + add);
+    return { story: [msg + '好感 +' + add + '。'], scene: WD.panelLove(s) };
+  };
+
+  WD.daoLun = function (s, id) {
+    var n = npcById(id), rec = s.npcs[id];
+    var t = WD.tick(s, 1, 'normal');
+    var gain = 15 + Math.round(s.me.attrs.wu * 0.6);
+    s.me.insight += gain;
+    rec.aff = Math.min(100, rec.aff + 5);
+    WD.addGrow(s, 'wu', 6);
+    var story = ['你与' + n.name + '论道一月。有些结，说着说着就开了。感悟 +' + gain + '，好感 +5。'];
+    if (t.scene) return { story: story.concat(t.story), scene: t.scene };
+    return { story: story.concat(t.story), scene: WD.homeScene(s) };
+  };
+
+  WD.dual = function (s, id) {
+    var m = s.me, n = npcById(id), rec = s.npcs[id];
+    if (rec.aff < 60) return { story: ['时机未到。'], scene: WD.panelLove(s) };
+    var t = WD.tick(s, 1, 'normal');
+    var mult = 1;
+    D.physiques.forEach(function (p) { if (p.id === m.physique && p.dual) mult = p.dual; });
+    if (s.flags.talentPicks && s.flags.talentPicks.indexOf('shuangxiu') >= 0) mult *= 1.5;
+    var gain = Math.round(WD.cultRate(s) * 3 * mult);
+    WD.addProg(s, gain);
+    rec.aff = Math.min(100, rec.aff + 8);
+    rec.dual++;
+    return {
+      story: ['一夜灵息交缠。修为 +' + gain + '，好感 +8。' + (n.gender === m.gender ? '修仙界不论这个。' : '')],
+      scene: t.scene || WD.homeScene(s)
+    };
+  };
+
+  WD.confess = function (s, id) {
+    var n = npcById(id), rec = s.npcs[id];
+    if (rec.aff < 80) return { story: ['你话到嘴边，又咽了回去。'], scene: WD.panelLove(s) };
+    s.flags.partner = n.name;
+    s.flags.partnerId = id;
+    rec.aff = Math.min(100, rec.aff + 10);
+    return {
+      story: ['你把话说出口。' + n.name + '沉默了很久，久到你以为自己会错了意。然后他/她伸手，把你的手扣住了。'],
+      scene: sc('pink', '结为道侣', [
+        line('自此以后，你的名字后面多了另一个人的名字。'),
+        meta('修仙路长。谁先走，谁后走，天都不知道。')
+      ], [opt('Z', '回去', null, 'home', null)])
+    };
+  };
+
+  /* ============ 炼丹 ============ */
+  WD.alchemy = function (s, id) {
+    var r = null;
+    D.recipes.forEach(function (x) { if (x.id === id) r = x; });
+    if (!r) return { story: [], scene: WD.panelSkill(s) };
+    var m = s.me;
+    for (var k in r.need) if (!WD.hasItem(s, k, r.need[k])) return { story: ['材料不够。'], scene: WD.panelSkill(s) };
+    for (var k2 in r.need) WD.takeItem(s, k2, r.need[k2]);
+    var t = WD.tick(s, 1, 'work');
+    var ch = 45 + m.attrs.shi * 2 + m.skills.alchemy * 8 + (m.cave.fac.丹房 || 0) * 5;
+    var story = [];
+    if (WD.roll100() <= ch) {
+      WD.addItem(s, r.out, 1);
+      story.push('丹成。一炉' + r.name + '，成色尚可。');
+      m.skillExp.alchemy += r.exp;
+    } else {
+      story.push('炉子里"嘭"的一声，一炉料全黑了。');
+      m.skillExp.alchemy += 3;
+    }
+    while (m.skillExp.alchemy >= 100 && m.skills.alchemy < 5) { m.skillExp.alchemy -= 100; m.skills.alchemy++; story.push('丹道精进：' + D.skillLevels[m.skills.alchemy] + '。'); }
+    if (t.scene) return { story: story.concat(t.story), scene: t.scene };
+    return { story: story, scene: WD.panelSkill(s) };
+  };
+
+  /* ============ 自由行动 ============ */
+  WD.custom = function (s, text) {
+    var m = s.me;
+    var t = String(text || '').trim();
+    if (!t) return { story: [], scene: WD.homeScene(s) };
+    var story = [];
+    var lower = t;
+
+    function has() { for (var i = 0; i < arguments.length; i++) if (lower.indexOf(arguments[i]) >= 0) return true; return false; }
+
+    if (has('修炼', '打坐', '吐纳', '练功')) {
+      var r = WD.tick(s, 1, 'normal');
+      return { story: ['你依言行功一月。'].concat(r.story), scene: r.scene || WD.homeScene(s) };
+    }
+    if (has('闭关')) {
+      var mth = 3;
+      if (has('一年', '十二')) mth = 12;
+      else if (has('三年')) mth = 36;
+      else if (has('十年')) mth = 120;
+      var r2 = WD.tick(s, mth, 'closed');
+      return { story: ['你闭关 ' + mth + ' 月。'].concat(r2.story), scene: r2.scene || WD.homeScene(s) };
+    }
+    if (has('突破', '冲境', '破境')) return WD.act(s, 'breakPanel', null);
+    if (has('坊市', '买', '卖')) return WD.act(s, 'market', null);
+    if (has('宗门')) return WD.act(s, 'sect', null);
+    if (has('洞府')) return WD.act(s, 'cave', null);
+    if (has('背包', '乾坤袋')) return WD.act(s, 'bag', null);
+    if (has('地图', '游历', '出门')) return WD.act(s, 'map', null);
+    if (has('情缘', '道侣')) return WD.act(s, 'love', null);
+
+    /* 送礼 / 交谈 自由识别 */
+    var npc = null;
+    D.npcs.forEach(function (n) { if (t.indexOf(n.name) >= 0) npc = n; });
+    if (npc) {
+      if (has('双修')) return WD.dual(s, npc.id);
+      if (has('道侣', '结为', '表白')) return WD.confess(s, npc.id);
+      if (has('送') || has('礼')) return WD.giftPanel(s, npc.id);
+      return WD.talk(s, npc.id);
+    }
+
+    /* 通用裁定 */
+    var roll = WD.roll100();
+    var luck = roll + Math.round(m.attrs.yuan * 0.6);
+    if (luck >= 78) {
+      var g = 15 + WD.rand(30);
+      WD.addProg(s, g);
+      s.me.insight += 8;
+      story.push('你依着自己的心思做了：' + t + '。');
+      story.push('事有凑巧，竟让你摸着一点门道。修为 +' + g + '，感悟 +8。');
+    } else if (luck >= 40) {
+      story.push('你依着自己的心思做了：' + t + '。');
+      story.push('没有波澜，也没有收获。修仙界的日子，大多是这样过的。');
+      WD.addProg(s, 6);
+    } else {
+      story.push('你依着自己的心思做了：' + t + '。');
+      story.push('事与愿违。你折腾了一月，只落得一身疲惫。');
+      m.hp = Math.max(1, m.hp - Math.round(m.hpMax * 0.08));
+    }
+    var t3 = WD.tick(s, 1, 'normal');
+    return { story: story.concat(t3.story), scene: t3.scene || WD.homeScene(s) };
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = WD;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* 问道长生 · 界面 */
+(function () {
+  'use strict';
+  var WD = window.WD;
+  var D = WD.data, C = D.c;
+  var AUTO_KEY = 'wdch_auto_v1';
+  var SLOT_KEY = function (i) { return 'wdch_slot_' + i; };
+  var NATIVE = (typeof window.NativeStore !== 'undefined') ? window.NativeStore : null;
+
+  var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
+  var VERSION = 'v1.7.3';
+  var CONTENT = (function () {
+    var m = document.querySelector('meta[name="wd-version"]');
+    return m ? m.getAttribute('content') : '1.0.0';
+  })();
+  function vcmp(a, b) {
+    a = String(a).split('.'); b = String(b).split('.');
+    var n = Math.max(a.length, b.length);
+    for (var i = 0; i < n; i++) {
+      var x = parseInt(a[i] || '0', 10), y = parseInt(b[i] || '0', 10);
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  }
+
+  /* ---------- 工具 ---------- */
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function store(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function fetchStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function delStore(k) { try { localStorage.removeItem(k); } catch (e) { } }
+  function persist(key, txt) {
+    if (NATIVE) { try { NATIVE.save(key, txt); return true; } catch (e) { return false; } }
+    return store('wdch_' + key, txt);
+  }
+  function restore(key) {
+    if (NATIVE) { try { var t = NATIVE.load(key); return t ? t : null; } catch (e) { } }
+    return fetchStore('wdch_' + key);
+  }
+  function drop(key) {
+    if (NATIVE) { try { NATIVE.save(key, ''); } catch (e) { } }
+    delStore('wdch_' + key);
+  }
+  function saveAuto() { if (G.s) persist('auto', WD.serialize(G.s)); }
+
+  var TAGCLS = { '平和': 'jade', '机缘': 'purple', '风险': 'red', '情缘': 'pink', '魔道': 'violet' };
+
+  /* ---------- 通用面板渲染 ---------- */
+  function rowHTML(r) {
+    if (!r) return '';
+    if (r.k === 'div') return '<div class="hr"></div>';
+    if (r.k === 'bar') {
+      var p = Math.max(0, Math.min(100, r.p || 0));
+      return '<div class="row barrow"><span class="bl">' + esc(r.label) + '</span>' +
+        '<span class="track"><i style="width:' + p + '%;background:' + (r.color || C.prog) + '"></i></span>' +
+        '<span class="bv">' + esc(r.v) + '</span></div>';
+    }
+    if (r.k === 'chips') {
+      var ch = (r.items || []).map(function (c) { return '<span class="chip" style="background:' + c.color + '">' + esc(c.t) + '</span>'; }).join('');
+      return '<div class="row chips"><span class="bl">' + esc(r.label) + '</span>' + ch + '</div>';
+    }
+    var cls = 'row' + (r.k === 'meta' ? ' meta' : '') + (r.k === 'warn' ? ' warn' : '');
+    return '<div class="' + cls + '">' + esc(r.t) + '</div>';
+  }
+
+  function optHTML(o) {
+    var h = '<span class="num">' + esc(o.n || '·') + '</span>';
+    if (o.tag) h += '<span class="tag tg-' + (TAGCLS[o.tag] || 'jade') + '">' + esc(o.tag) + '</span>';
+    h += '<span class="txt">' + esc(o.label) + '</span>';
+    return h;
+  }
+
+  function sceneHTML(sc) {
+    if (!sc) return '';
+    var h = '<section class="panel th-' + (sc.theme || 'jade') + '">';
+    h += '<div class="phead">' + esc(sc.title) + '</div>';
+    h += '<div class="pbody">' + (sc.rows || []).map(rowHTML).join('') + '</div>';
+    if (sc.options && sc.options.length) {
+      h += '<div class="opts">' + sc.options.map(function (o, i) {
+        return '<button class="opt" data-opt="' + i + '">' + optHTML(o) + '</button>';
+      }).join('') + '</div>';
+    }
+    h += '</section>';
+    return h;
+  }
+
+  /* ---------- 创角 ---------- */
+  function newCreate() {
+    return {
+      step: 1, name: '', gender: '男', age: 18, appearance: '',
+      origin: 1, path: 'F', dao: '',
+      rootId: 'di', elements: [], physique: 'fan',
+      attrs: { zi: 10, wu: 10, shi: 10, dun: 10, dao: 10, yuan: 10 },
+      talents: [], xianzi: 2
+    };
+  }
+  function sumAttrs(a) { var s = 0; for (var k in a) s += a[k]; return s; }
+  function talentCost(id) { return id === 'tiruo' ? -2 : 1; }
+  function talentSpent(t) { var n = 0; t.forEach(function (id) { n += talentCost(id); }); return n; }
+  function rootDef(id) { var r = null; D.rootTypes.forEach(function (x) { if (x.id === id) r = x; }); return r; }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function rowHTML2(t, cls) { return '<div class="row' + (cls ? ' ' + cls : '') + '">' + esc(t) + '</div>'; }
+
+  var APPEAR = [
+    '眉目清冷，指节有旧茧',
+    '眉眼温软，笑起来有梨涡',
+    '轮廓锋利，左颊一道浅疤',
+    '面色偏白，眼尾一点红',
+    '身量修长，总穿一件旧青衫',
+    '圆脸，看人时先笑',
+    '皮肤黝黑，眉骨很高',
+    '头发总也束不齐，眼神很静',
+    '眼角有细纹，看着比年纪老成',
+    '唇色淡，说话很慢'
+  ];
+
+  function ageText(age) {
+    var b = WD.ageBonus(age);
+    var extra = [];
+    if (b.sub) extra.push('炼气' + D.subs[b.sub] + '起步');
+    if (b.prog) extra.push('修为 +' + b.prog);
+    if (b.stones) extra.push('灵石 +' + b.stones);
+    if (b.items.length) extra.push('丹药 ×' + b.items.length);
+    if (b.weapon) extra.push('青锋剑');
+    if (b.tech) extra.push(D.techs[b.tech].name);
+    return b.tag + '：' + b.desc + '（' + (extra.join(' · ') || '没有额外家底') + '）';
+  }
+
+  function rollAttrs() {
+    var a = { zi: 3, wu: 3, shi: 3, dun: 3, dao: 3, yuan: 3 };
+    var keys = ['zi', 'wu', 'shi', 'dun', 'dao', 'yuan'];
+    var left = 42;
+    while (left > 0) {
+      var k = keys[Math.floor(Math.random() * 6)];
+      if (a[k] < 15) { a[k]++; left--; }
+    }
+    return a;
+  }
+
+  function rollTalents() {
+    var ids = shuffle(D.talents.map(function (t) { return t.id; }));
+    var out = [], spent = 0;
+    ids.forEach(function (id) {
+      if (out.length >= 5) return;
+      var cost = talentCost(id);
+      if (spent + cost > 5) return;
+      var p = id === 'tiruo' ? 0.2 : 0.5;
+      if (Math.random() < p) { out.push(id); spent += cost; }
+    });
+    if (!out.length) out.push('cong');
+    return out;
+  }
+
+  function pickPhysique() {
+    var w = [['fan', 22], ['dao', 14], ['jian', 11], ['jiuyang', 11], ['bingpo', 9], ['xuanyin', 9], ['chunyang', 9], ['hundun', 4]];
+    var total = 0;
+    w.forEach(function (x) { total += x[1]; });
+    var r = Math.random() * total, acc = 0;
+    for (var i = 0; i < w.length; i++) { acc += w[i][1]; if (r <= acc) return w[i][0]; }
+    return 'fan';
+  }
+
+  function rollAll() {
+    var c = G.create;
+    c.age = Math.max(16, Math.min(60, parseInt(c.age, 10) || 18));
+    c.appearance = WD.pick(APPEAR);
+    c.xianzi = 1 + WD.rand(3);
+    c.origin = 1 + WD.rand(10);
+    c.path = WD.pick(['A', 'B', 'C', 'D', 'E', 'F']);
+    var r = Math.random();
+    c.rootId = r < 0.08 ? 'tian' : r < 0.30 ? 'di' : r < 0.62 ? 'zhen' : r < 0.90 ? 'wei' : 'bian';
+    var rt = rootDef(c.rootId);
+    var pool = (c.rootId === 'bian' ? D.elBianYi : D.elWuXing).slice();
+    var n = rt.n === rt.max ? rt.n : rt.n + WD.rand(rt.max - rt.n + 1);
+    c.elements = [];
+    for (var i = 0; i < n && pool.length; i++) c.elements.push(pool.splice(WD.rand(pool.length), 1)[0]);
+    c.physique = pickPhysique();
+    c.attrs = rollAttrs();
+    c.talents = rollTalents();
+    c.dao = WD.pick(D.daoNames);
+    c.step = 3;
+  }
+
+  function createHTML() {
+    var c = G.create;
+    var h = '<div class="create">';
+    h += '<div class="brandbig">问道长生</div><div class="brandsub">修仙模拟器 · 高自由 · 全性向 · 会死人</div>';
+
+    if (c.step === 1) {
+      h += '<section class="panel th-jade"><div class="phead">创角 · 作者：雾见川</div><div class="pbody">';
+      h += '<div class="field"><label>姓名</label><input id="c-name" maxlength="8" placeholder="你叫什么" value="' + esc(c.name) + '"></div>';
+      h += '<div class="field"><label>年龄</label><input id="c-age" type="number" min="16" max="60" value="' + (c.age || 18) + '"></div>';
+      h += '<div class="row meta" id="agehint">' + esc(ageText(c.age || 18)) + '</div>';
+      h += '<div class="field"><label>性别</label><div class="chipline" style="padding:0">' +
+        ['男', '女'].map(function (g) { return '<button class="chipbtn' + (c.gender === g ? ' on' : '') + '" data-c="gender" data-v="' + g + '">' + g + '</button>'; }).join('') +
+        '<button class="chipbtn' + (c.gender !== '男' && c.gender !== '女' ? ' on' : '') + '" data-c="gender" data-v="自定">自定</button></div></div>';
+      h += '<div class="hr"></div>';
+      h += '<div class="row meta">姓名、性别、年龄由你定。相貌、仙姿、道号、出身、道途、灵根、体质、六维、天赋，全部由天掷定。</div>';
+      h += '<div class="row meta">不满意就重掷。天命不问你的意思。</div>';
+      h += '</div></section>';
+
+      h += '<div class="createfoot"><button class="bigbtn" data-c="roll">掷骰定命</button>' +
+        '<button class="bigbtn ghost" data-c="manual">我想自己挑</button>' +
+        '<div class="footnote">作者：雾见川</div></div>';
+    } else if (c.step === 2) {
+      var rt2 = rootDef(c.rootId);
+      h += '<section class="panel th-jade"><div class="phead">自选 · 灵根</div><div class="pbody">';
+      h += '<div class="chipline">' + D.rootTypes.map(function (r) {
+        return '<button class="chipbtn' + (c.rootId === r.id ? ' on' : '') + '" data-c="root" data-v="' + r.id + '">' + r.name + '</button>';
+      }).join('') + '</div>';
+      h += '<div class="row meta">' + rt2.desc + ' · ×' + rt2.coef.toFixed(1) + ' · 选 ' + (rt2.n === rt2.max ? rt2.n : rt2.n + '~' + rt2.max) + ' 系</div>';
+      var els = c.rootId === 'bian' ? D.elBianYi : D.elWuXing;
+      h += '<div class="chipline">' + els.map(function (e) {
+        var on = c.elements.indexOf(e) >= 0;
+        return '<button class="elchip' + (on ? ' on' : '') + '" style="--ec:' + D.elColor[e] + '" data-c="el" data-v="' + e + '">' + e + '</button>';
+      }).join('') + '</div>';
+      h += '<div class="row meta">已选 ' + c.elements.length + ' 系：' + (c.elements.join('、') || '未选') + '</div>';
+      h += '</div></section>';
+
+      h += '<section class="panel th-jade"><div class="phead">自选 · 体质</div><div class="pbody">' +
+        D.physiques.map(function (p) {
+          return '<button class="opt' + (c.physique === p.id ? ' on' : '') + '" data-c="phys" data-v="' + p.id + '">' +
+            '<span class="num">·</span><span class="txt"><b>' + p.name + '</b> · ' + p.desc + '</span></button>';
+        }).join('') + '</div></section>';
+
+      var left = 60 - sumAttrs(c.attrs);
+      h += '<section class="panel th-jade"><div class="phead">自选 · 六维</div><div class="pbody">';
+      h += '<div class="row meta">共 60 点，单项上限 15。剩余 ' + left + ' 点</div>';
+      D.attrs.forEach(function (a) {
+        h += '<div class="attrrow"><span class="an">' + a.name + '</span>' +
+          '<button class="rbtn" data-c="attr" data-v="' + a.k + ':-1">-</button>' +
+          '<span class="av">' + c.attrs[a.k] + '</span>' +
+          '<button class="rbtn" data-c="attr" data-v="' + a.k + ':1">+</button>' +
+          '<span class="ad">' + a.desc + '</span></div>';
+      });
+      h += '</div></section>';
+
+      var spent = talentSpent(c.talents);
+      h += '<section class="panel th-jade"><div class="phead">自选 · 天赋</div><div class="pbody">';
+      h += '<div class="row meta">已用 ' + spent + ' / 5 点（体弱多病可倒贴 2 点）</div>';
+      D.talents.forEach(function (t) {
+        var on = c.talents.indexOf(t.id) >= 0;
+        h += '<button class="opt' + (on ? ' on' : '') + '" data-c="talent" data-v="' + t.id + '">' +
+          '<span class="num">' + (on ? '选' : '·') + '</span><span class="txt"><b>' + t.name + '</b> · ' + t.desc + '</span></button>';
+      });
+      h += '</div></section>';
+
+      h += '<div class="createfoot"><button class="bigbtn ghost" data-c="back">上一步</button>' +
+        '<button class="bigbtn" data-c="start">入道 · 开始游戏</button>' +
+        '<div class="footnote">你随时可能死。这不是吓唬你。作者：雾见川</div></div>';
+    } else {
+      var origin = D.origins[c.origin - 1];
+      var path = null;
+      D.paths.forEach(function (p) { if (p.id === c.path) path = p; });
+      var rt3 = rootDef(c.rootId);
+      var ph = null;
+      D.physiques.forEach(function (p) { if (p.id === c.physique) ph = p; });
+      var spent2 = talentSpent(c.talents);
+      var tnames = c.talents.map(function (id) {
+        var t = null;
+        D.talents.forEach(function (x) { if (x.id === id) t = x; });
+        return t ? t.name : id;
+      }).join('、') || '无';
+
+      h += '<section class="panel th-jade"><div class="phead">天命已定 · 作者：雾见川</div><div class="pbody">';
+      var ab = WD.ageBonus(c.age);
+      h += rowHTML2('道号 ' + c.dao + ' · ' + c.name + ' · ' + c.gender + ' · ' + c.age + ' 岁 · 仙姿 ' + D.xianzi[c.xianzi]);
+      h += rowHTML2('年龄 ' + c.age + ' 岁 · ' + ab.tag + ' · 余寿 ' + (100 - c.age) + ' 年', 'meta');
+      var extras = [];
+      if (ab.sub) extras.push('炼气' + D.subs[ab.sub]);
+      if (ab.prog) extras.push('修为 +' + ab.prog);
+      if (ab.stones) extras.push('灵石 +' + ab.stones);
+      if (ab.items.length) extras.push('丹药 ×' + ab.items.length);
+      if (ab.weapon) extras.push('青锋剑');
+      if (ab.tech) extras.push(D.techs[ab.tech].name);
+      h += rowHTML2('开局底子 ' + (extras.join(' · ') || '两手空空'), 'meta');
+      h += rowHTML2('相貌 ' + c.appearance, 'meta');
+      h += '<div class="hr"></div>';
+      h += rowHTML2('出身 ' + origin.name + ' · ' + origin.desc);
+      h += rowHTML2('道途 ' + path.name + ' · ' + path.desc);
+      h += '<div class="hr"></div>';
+      h += rowHTML2('灵根 ' + rt3.name + ' · ' + c.elements.join('') + ' · 修炼 ×' + rt3.coef.toFixed(1));
+      h += rowHTML2('体质 ' + ph.name + ' · ' + ph.desc);
+      h += rowHTML2('六维 资质 ' + c.attrs.zi + ' · 悟性 ' + c.attrs.wu + ' · 神识 ' + c.attrs.shi + ' · 遁速 ' + c.attrs.dun + ' · 道心 ' + c.attrs.dao + ' · 仙缘 ' + c.attrs.yuan);
+      h += rowHTML2('天赋 ' + tnames + '（用 ' + Math.max(0, spent2) + '/5 点）');
+      h += '<div class="hr"></div>';
+      h += '<div class="row meta">以上为天定之数。出身与天赋的加成，会在入道那一刻结算上去。</div>';
+      h += '<div class="row meta">妖族血脉之类的东西，要等入道那一刻才见分晓。</div>';
+      h += '</div></section>';
+
+      h += '<div class="createfoot"><button class="bigbtn" data-c="start">就此入道</button>' +
+        '<button class="bigbtn ghost" data-c="roll">重掷一次</button>' +
+        '<button class="bigbtn ghost" data-c="manual">我要自己改</button>' +
+        '<div class="footnote">作者：雾见川</div></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function creationClick(cmd, v) {
+    var c = G.create;
+    if (cmd === 'gender') {
+      if (v === '自定') {
+        var t = window.prompt('你的性别（可自定，如「不辨雌雄的妖」）', '不辨雌雄');
+        if (t) c.gender = t;
+      } else c.gender = v;
+    }
+    if (cmd === 'roll') {
+      if (!c.name.trim()) { toast('先取个名字。'); return; }
+      rollAll(); render(); return;
+    }
+    if (cmd === 'manual') { if (!c.name.trim()) { toast('先取个名字。'); return; } c.step = 2; render(); return; }
+    if (cmd === 'back') c.step = 1;
+    if (cmd === 'origin') c.origin = parseInt(v, 10);
+    if (cmd === 'path') c.path = v;
+    if (cmd === 'root') { c.rootId = v; c.elements = []; }
+    if (cmd === 'el') {
+      var i = c.elements.indexOf(v);
+      var rt = rootDef(c.rootId);
+      if (i >= 0) c.elements.splice(i, 1);
+      else if (c.elements.length < rt.max) c.elements.push(v);
+      else if (rt.max === 1) c.elements = [v];
+    }
+    if (cmd === 'phys') c.physique = v;
+    if (cmd === 'attr') {
+      var p = v.split(':'), k = p[0], d = parseInt(p[1], 10);
+      var nx = c.attrs[k] + d;
+      if (nx < 1 || nx > 15) return;
+      if (d > 0 && 60 - sumAttrs(c.attrs) <= 0) { toast('点数已分完，先从别处减一点。'); return; }
+      c.attrs[k] = nx;
+    }
+    if (cmd === 'talent') {
+      var j = c.talents.indexOf(v);
+      if (j >= 0) c.talents.splice(j, 1);
+      else {
+        if (talentSpent(c.talents) + talentCost(v) > 5) { toast('天赋点不够了。'); return; }
+        c.talents.push(v);
+      }
+    }
+    if (cmd === 'start') { startGame(); return; }
+    render();
+  }
+
+  function startGame() {
+    var c = G.create;
+    var rt = rootDef(c.rootId);
+    if (!c.name.trim()) { toast('先取个名字。'); return; }
+    if (c.elements.length < rt.n) { toast('灵根至少选 ' + rt.n + ' 系。'); return; }
+    if (talentSpent(c.talents) > 5) { toast('天赋点超了。'); return; }
+    if (c.attrs.zi == null) { toast('六维还没分配。'); return; }
+    var s = WD.build({
+      name: c.name.trim(), gender: c.gender, age: c.age || 18, appearance: c.appearance,
+      xianzi: c.xianzi == null ? (1 + WD.rand(3)) : c.xianzi, origin: c.origin, path: c.path,
+      rootId: c.rootId, elements: c.elements, physique: c.physique,
+      attrs: c.attrs, talents: c.talents, dao: c.dao
+    });
+    G.s = s;
+    var origin = D.origins[s.me.origin - 1];
+    var path = D.paths.filter(function (p) { return p.id === s.me.path; })[0];
+    G.story = [
+      '天玄历 387 年 · 春。你叫' + s.me.name + '，' + origin.name + '出身，道号' + s.me.dao + '。',
+      path.hook,
+      '仙姿 ' + D.xianzi[s.me.xianzi] + '，' + s.me.rootName + '·' + s.me.elements.join('') + '，体质 ' + s.me.physiqueName + '。',
+      '先打坐修炼，把这一阶修为填满，再去「突破」。青岳有青云宗可入，天机坊市可交易。'
+    ];
+    if (s.me.origin === 10) {
+      G.story.push(s.flags.halfDemon ? '你血脉里的妖性醒了：体魄厚了一层，人间却始终把你当外人。' : '妖族血脉未显，你与凡人无异。');
+    }
+    G.scene = WD.homeScene(s);
+    G.create = null;
+    G.screen = 'game';
+    saveAuto();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- 主界面 ---------- */
+  var CMDS = [
+    ['面板', 'status'], ['修炼', 'cultivate'], ['闭关', 'closePanel'], ['突破', 'breakPanel'],
+    ['悟道', 'dao'], ['洞府', 'cave'], ['地图', 'map'], ['背包', 'bag'], ['坊市', 'market'],
+    ['宗门', 'sect'], ['技艺', 'skill'], ['情缘', 'love'], ['存档', 'save'], ['帮助', 'help'], ['菜单', 'menu']
+  ];
+
+  function gameHTML() {
+    var s = G.s;
+    var h = '';
+    h += '<header class="top"><div class="brand">问道长生</div><div class="tl">' + esc(WD.timeLine(s)) + '</div></header>';
+    if (G.story && G.story.length) {
+      h += '<div class="story">' + G.story.slice(-6).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>';
+    }
+    h += sceneHTML(G.scene);
+    h += '<div class="statuswrap" id="statuswrap">' + sceneHTML(WD.statusScene(s)) + '</div>';
+    h += '<div class="gap"></div>';
+    return h;
+  }
+
+  function cmdbarHTML() {
+    return '<nav class="cmdbar">' + CMDS.map(function (c) {
+      return '<button class="cmd" data-cmd="' + c[1] + '">' + c[0] + '</button>';
+    }).join('') + '</nav>';
+  }
+
+  function inputbarHTML() {
+    return '<form class="inputbar" id="freeform" autocomplete="off"><input id="freeinput" placeholder="自由行动：夜探藏经阁、给师兄下蛊、摆摊坑人…" maxlength="40"><button type="submit">行</button></form>';
+  }
+
+  function slotLabel(key) { return key === 'auto' ? '自动' : '存档 ' + key.replace('slot', ''); }
+
+  function metaOf(key) {
+    var raw = restore(key);
+    if (!raw) return null;
+    var s = WD.deserialize(raw);
+    if (!s || !s.me) return null;
+    return { dao: s.me.dao, name: s.me.name, realm: WD.realmLabel(s), time: WD.timeShort(s), turn: s.t.turn, ending: !!s.ending };
+  }
+
+  function slotRowHTML(key) {
+    var m = metaOf(key);
+    var info = m ? (m.dao + ' · ' + m.name + ' · ' + m.realm + ' · ' + m.time + (m.ending ? ' · 已终' : '')) : '空档';
+    var h = '<div class="slot"><div class="slotinfo">' + esc(slotLabel(key) + ' · ' + info) + '</div><div class="slotbtns">';
+    if (m) h += '<button class="minibtn" data-loadkey="' + key + '">读</button>';
+    if (m && key !== 'auto') h += '<button class="minibtn" data-delkey="' + key + '">删</button>';
+    h += '</div></div>';
+    return h;
+  }
+
+  function titleHTML() {
+    var auto = metaOf('auto');
+    var h = '<div class="titlewrap">';
+    h += '<div class="tseal">道</div>';
+    h += '<div class="brandbig">问道长生</div>';
+    h += '<div class="brandsub">修仙模拟器 · 作者：雾见川</div>';
+    h += '<div class="tline">九州灵气将醒，千年潮汐未至。</div>';
+    h += '<div class="tbtns">';
+    if (auto) {
+      h += '<button class="bigbtn" data-m="continue">继续 · ' + esc(auto.name) + ' · ' + esc(auto.realm) + '</button>';
+    } else {
+      h += '<button class="bigbtn" disabled>继续（暂无进度）</button>';
+    }
+    h += '<button class="bigbtn' + (auto ? ' ghost' : '') + '" data-m="new">新开一世</button>';
+    h += '<button class="bigbtn ghost" data-m="load">读取存档</button>';
+    h += '<button class="bigbtn ghost" data-m="update">更新 · 内容 ' + CONTENT + '</button>';
+    h += '</div>';
+    var fok = (NATIVE && NATIVE.fileAccess) ? NATIVE.fileAccess() : false;
+    var folderOk = (NATIVE && NATIVE.hasFolder) ? NATIVE.hasFolder() : false;
+    if (NATIVE && !fok && !folderOk) {
+      h += '<div class="tnote">还没开启自动更新 · 点一次授权即可 <span class="tlink" data-m="update">去开启</span></div>';
+    }
+    h += '<div class="footnote">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function loadHTML() {
+    var h = '<div class="create">';
+    h += '<div class="brandbig" style="font-size:24px;letter-spacing:6px;margin-top:18px">读取存档</div>';
+    h += '<section class="panel th-gold"><div class="phead">存档位</div><div class="pbody">';
+    h += slotRowHTML('auto');
+    for (var i = 1; i <= 6; i++) h += slotRowHTML('slot' + i);
+    h += '</div></section>';
+    h += '<div class="createfoot"><button class="bigbtn ghost" data-m="title">返回</button></div>';
+    h += '</div>';
+    return h;
+  }
+
+  function updateDetail() {
+    if (!NATIVE || !NATIVE.checkDetail) return null;
+    try { return JSON.parse(NATIVE.checkDetail(CONTENT)); } catch (e) { return null; }
+  }
+
+  function updateHTML() {
+    var fileOk = (NATIVE && NATIVE.fileAccess) ? NATIVE.fileAccess() : false;
+    var d = updateDetail();
+    var fv = (d && d.state === 'ok') ? d.version : '';
+    var stext = '未检测';
+    if (d) {
+      if (d.state === 'ok') stext = '文件版本 ' + d.version;
+      else if (d.state === 'notfound') stext = '没找到 Download/DSH-Go/问道长生.html';
+      else if (d.state === 'noversion') stext = '文件里没有版本号';
+      else stext = '还没授权访问文件';
+    }
+    var newer = fv && vcmp(fv, CONTENT) > 0;
+    var h = '<div class="create">';
+    h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">更新</div>';
+    h += '<section class="panel th-gold"><div class="phead">版本</div><div class="pbody">';
+    h += rowHTML2('当前内容 ' + CONTENT);
+    h += rowHTML2('自动更新 ' + (fileOk ? '已开启' : '未开启'));
+    h += rowHTML2('检测结果 ' + stext, 'meta');
+    h += '<div class="hr"></div>';
+    if (newer) h += rowHTML2('发现新版本 ' + fv + '：完全退出 App 再打开，就会用上新版。', 'meta');
+    else if (fileOk) h += rowHTML2('已开启：每次启动自动读 Download/DSH-Go/问道长生.html，版本更高就用新版，不用重装。', 'meta');
+    else h += rowHTML2('点一次「开启自动更新」，去系统设置里允许访问文件。之后每次启动自动读新版。', 'meta');
+    h += '</div><div class="opts">';
+    if (!fileOk) h += '<button class="opt" data-m="grantFile"><span class="num">A</span><span class="tag tg-purple">推荐</span><span class="txt">开启自动更新（一次授权）</span></button>';
+    h += '<button class="opt" data-m="checkUpdate"><span class="num">B</span><span class="txt">检查更新</span></button>';
+    h += '<button class="opt" data-m="title"><span class="num">Z</span><span class="txt">返回</span></button>';
+    h += '</div></section></div>';
+    return h;
+  }
+
+  function doCheckUpdate(manual) {
+    if (!NATIVE || !NATIVE.checkDetail) { if (manual) toast('网页版请直接替换文件'); return; }
+    var d = updateDetail();
+    if (!d) return;
+    if (d.state === 'nofolder') { if (manual) toast('还没开启自动更新'); return; }
+    if (d.state === 'notfound') { if (manual) toast('没找到 Download/DSH-Go/问道长生.html'); return; }
+    if (d.state === 'noversion') { if (manual) toast('这个文件里没有版本号'); return; }
+    if (vcmp(d.version, CONTENT) > 0) toast('发现 ' + d.version + '，重开 App 生效');
+    else if (manual) toast('已是最新（' + CONTENT + '）');
+  }
+
+  function saveModalHTML() {
+    var h = '<div class="modal"><div class="panel th-gold"><div class="phead">存档</div><div class="pbody">';
+    h += '<div class="row meta">每回合自动存入「自动」档。手动档共六格，点「存」写入当前进度。</div>';
+    h += slotRowHTML('auto');
+    for (var i = 1; i <= 6; i++) {
+      var key = 'slot' + i;
+      var m = metaOf(key);
+      var info = m ? (m.dao + ' · ' + m.realm + ' · ' + m.time) : '空档';
+      h += '<div class="slot"><div class="slotinfo">' + esc('存档 ' + i + ' · ' + info) + '</div><div class="slotbtns">' +
+        '<button class="minibtn" data-savekey="' + key + '">存</button>' +
+        (m ? '<button class="minibtn" data-loadkey="' + key + '">读</button>' : '') +
+        (m ? '<button class="minibtn" data-delkey="' + key + '">删</button>' : '') +
+        '</div></div>';
+    }
+    h += '</div><div class="opts">' +
+      '<button class="opt" data-m="export"><span class="num">E</span><span class="txt">' + (NATIVE ? '复制存档到剪贴板' : '导出存档文件') + '</span></button>' +
+      '<button class="opt" data-m="import"><span class="num">I</span><span class="txt">' + (NATIVE ? '粘贴导入存档' : '导入存档文件') + '</span></button>' +
+      '<button class="opt" data-m="restart"><span class="num">R</span><span class="txt">回主菜单（当前进度仍自动保存）</span></button>' +
+      '<button class="opt" data-m="closeModal"><span class="num">Z</span><span class="txt">关闭</span></button>' +
+      '</div></div></div>';
+    return h;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render() {
+    var app = document.getElementById('app');
+    var h = '';
+    if (G.screen === 'create') h = createHTML();
+    else if (G.screen === 'load') h = loadHTML();
+    else if (G.screen === 'update') h = updateHTML();
+    else if (G.screen === 'game' && G.s) h = gameHTML() + inputbarHTML() + cmdbarHTML() + (G.overlay === 'save' ? saveModalHTML() : '');
+    else h = titleHTML();
+    app.innerHTML = h;
+    if (G.toast) {
+      var t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = G.toast;
+      app.appendChild(t);
+      G.toast = '';
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 1600);
+    }
+  }
+  function toast(t) { G.toast = t; render(); }
+
+  /* ---------- 动作 ---------- */
+  function doAct(act, arg) {
+    if (act === 'restart') { doRestart(); return; }
+    if (act === 'menu') {
+      G.screen = 'title'; G.overlay = null; G.story = [];
+      G.toast = '已回主菜单，进度已自动保存';
+      render(); window.scrollTo(0, 0);
+      return;
+    }
+    if (G.screen !== 'game' || !G.s) return;
+    if (act === 'status') {
+      var el = document.getElementById('statuswrap');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (act === 'save') { G.overlay = 'save'; render(); return; }
+    try {
+      var res = WD.act(G.s, act, arg);
+      if (res && res.restart) { doRestart(); return; }
+      G.story = (res && res.story) || [];
+      G.scene = (res && res.scene) || WD.homeScene(G.s);
+      saveAuto();
+    } catch (e) {
+      G.story = ['天道走神了：' + e.message];
+      G.scene = WD.homeScene(G.s);
+    }
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function doRestart() {
+    G.s = null; G.scene = null; G.story = []; G.create = null; G.overlay = null;
+    G.screen = 'title';
+    drop('auto');
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function newGame() {
+    if (metaOf('auto') && !window.confirm('已有进度，新开一世会覆盖自动存档。继续吗？')) return;
+    G.s = null; G.scene = null; G.story = []; G.overlay = null;
+    G.create = newCreate();
+    G.screen = 'create';
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function saveGame(key) {
+    if (!G.s) return;
+    if (metaOf(key) && !window.confirm('覆盖「' + slotLabel(key) + '」的存档？')) return;
+    G.s.savedAt = Date.now();
+    if (persist(key, WD.serialize(G.s))) toast('已保存到「' + slotLabel(key) + '」');
+    render();
+  }
+
+  function loadGame(key) {
+    var raw = restore(key);
+    var s = raw ? WD.deserialize(raw) : null;
+    if (!s || !s.me) { toast('这个档位是空的。'); return; }
+    G.s = s; G.overlay = null; G.screen = 'game';
+    if (s.ending) G.scene = WD.ending(s, s.ending.type, s.ending.text);
+    else if (s.combat) G.scene = WD.combatScene(s);
+    else if (s.flags && s.flags.ascendPicks) G.scene = WD.ascendScene(s);
+    else G.scene = WD.homeScene(s);
+    G.story = ['你从「' + slotLabel(key) + '」醒来。'];
+    saveAuto();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function delSlot(key) {
+    if (!window.confirm('删除「' + slotLabel(key) + '」？删了就找不回来。')) return;
+    drop(key);
+    render();
+  }
+
+  function menuAction(m) {
+    if (m === 'continue') loadGame('auto');
+    else if (m === 'new') newGame();
+    else if (m === 'load') { G.screen = 'load'; render(); window.scrollTo(0, 0); }
+    else if (m === 'update') { G.screen = 'update'; render(); window.scrollTo(0, 0); }
+    else if (m === 'grantFile') { if (NATIVE && NATIVE.requestFileAccess) { NATIVE.requestFileAccess(); toast('在系统设置里允许访问文件后返回'); } else toast('网页版不可用'); }
+    else if (m === 'checkUpdate') doCheckUpdate(true);
+    else if (m === 'clearPatch') {
+      if (!window.confirm('清除本地补丁，回到安装包自带版本？存档不受影响。')) return;
+      if (NATIVE && NATIVE.clearPatch) NATIVE.clearPatch();
+      toast('已清除');
+      render();
+    }
+    else if (m === 'title') { G.screen = 'title'; G.overlay = null; render(); window.scrollTo(0, 0); }
+    else if (m === 'closeModal') { G.overlay = null; render(); }
+    else if (m === 'export') doExport();
+    else if (m === 'import') doImport();
+    else if (m === 'restart') {
+      G.screen = 'title'; G.overlay = null; G.story = [];
+      G.toast = '已回主菜单，进度已自动保存';
+      render(); window.scrollTo(0, 0);
+    }
+  }
+
+  function doExport() {
+    var txt = WD.serialize(G.s);
+    if (NATIVE) { try { NATIVE.copy(txt); toast('存档已复制到剪贴板。'); return; } catch (e) { } }
+    var blob = new Blob([txt], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '问道长生_存档_' + G.s.me.name + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+    toast('已导出存档文件。');
+  }
+
+  function doImport() {
+    if (NATIVE) {
+      var tv = window.prompt('把复制的存档内容粘贴到这里：');
+      if (!tv) return;
+      var sv = WD.deserialize(tv);
+      if (!sv) { toast('存档读不出来。'); return; }
+      G.s = sv; G.scene = WD.homeScene(sv); G.story = ['你回来了。']; G.overlay = null;
+      saveAuto(); render(); window.scrollTo(0, 0);
+      return;
+    }
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.json,application/json,text/plain';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        var s = WD.deserialize(String(r.result));
+        if (!s) { toast('存档读不出来。'); return; }
+        G.s = s; G.scene = WD.homeScene(s); G.story = ['你回来了。']; G.overlay = null;
+        saveAuto(); render(); window.scrollTo(0, 0);
+      };
+      r.readAsText(f);
+    };
+    inp.click();
+  }
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target;
+    var mBtn = el.closest('[data-m]');
+    if (mBtn) { menuAction(mBtn.getAttribute('data-m')); return; }
+    var saveKey = el.closest('[data-savekey]');
+    if (saveKey) { saveGame(saveKey.getAttribute('data-savekey')); return; }
+    var loadKey = el.closest('[data-loadkey]');
+    if (loadKey) { loadGame(loadKey.getAttribute('data-loadkey')); return; }
+    var delKey = el.closest('[data-delkey]');
+    if (delKey) { delSlot(delKey.getAttribute('data-delkey')); return; }
+    var actBtn = el.closest('[data-c]');
+    if (actBtn && G.screen === 'create') {
+      creationClick(actBtn.getAttribute('data-c'), actBtn.getAttribute('data-v'));
+      return;
+    }
+    var optBtn = el.closest('[data-opt]');
+    if (optBtn && G.scene) {
+      var idx = parseInt(optBtn.getAttribute('data-opt'), 10);
+      var o = G.scene.options[idx];
+      if (o) doAct(o.act, o.arg);
+      return;
+    }
+    var cmd = el.closest('[data-cmd]');
+    if (cmd) { doAct(cmd.getAttribute('data-cmd'), null); return; }
+  });
+
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (!G.create) return;
+    if (t.id === 'c-name') G.create.name = t.value;
+    if (t.id === 'c-age') {
+      var av = parseInt(t.value, 10);
+      var hint = document.getElementById('agehint');
+      if (!isNaN(av) && av >= 16 && av <= 60) {
+        G.create.age = av;
+        if (hint) hint.textContent = ageText(av);
+      } else if (hint) {
+        hint.textContent = '年龄取 16 到 60 之间。';
+      }
+    }
+    if (t.id === 'c-app') G.create.appearance = t.value;
+  });
+
+  document.addEventListener('submit', function (ev) {
+    if (ev.target && ev.target.id === 'freeform') {
+      ev.preventDefault();
+      var inp = document.getElementById('freeinput');
+      var v = inp ? inp.value.trim() : '';
+      if (!v) return;
+      doAct('custom', v);
+    }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && G.overlay) { G.overlay = null; render(); return; }
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'freeinput') {
+      ev.preventDefault();
+      var v = ev.target.value.trim();
+      if (v) doAct('custom', v);
+    }
+  });
+
+  /* ---------- 启动 ---------- */
+  window.onAppResume = function () {
+    if (!NATIVE) return;
+    if (G.screen === 'title' || G.screen === 'update') {
+      render();
+      setTimeout(function () { try { doCheckUpdate(false); } catch (e) { } }, 300);
+    }
+  };
+
+  window.onUpdatePicked = function (ok) {
+    toast(ok ? '更新位置已设置' : '没有选中');
+    if (G.screen === 'update') render();
+    if (ok) setTimeout(function () { try { doCheckUpdate(false); } catch (e) { } }, 400);
+  };
+
+  function boot() {
+    G.noStore = NATIVE ? false : !store('wdch_probe', '1');
+    delStore('wdch_probe');
+    G.screen = 'title';
+    render();
+    setTimeout(function () {
+      try { doCheckUpdate(false); } catch (e) { }
+    }, 900);
+  }
+  boot();
+})();
+
+</script>
+</body>
+</html>
