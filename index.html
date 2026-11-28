@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.21">
+<meta name="wd-version" content="1.7.22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -555,10 +555,34 @@ body {
       chk: function (s) { return s.me.kills >= 3; }, rw: { items: ['huichun', 'huichun', 'huichun'] } },
     { id: 'friend', t: '知己', d: '和一个人好感达到 40', h: '「情缘」找人说话、送礼',
       chk: function (s) { for (var k in s.npcs) { if (s.npcs[k] && s.npcs[k].aff >= 40) return true; } return false; }, rw: { items: ['lingguo', 'lingguo'] } },
-    { id: 'fame', t: '名声', d: '声望达到 100', h: '宗门任务、斩妖、参加大会都涨声望',
+    { id: 'fame', t: '名声', d: '声望达到 100', h: '宗门任务、斩妖、晋升都涨声望',
       chk: function (s) { return s.me.fame >= 100; }, rw: { stones: 500 } },
-    { id: 'jindan', t: '金丹', d: '结成金丹', h: '修为、天材地宝、渡劫，一步一步来',
-      chk: function (s) { return s.me.realm >= 2; }, rw: { stones: 2000 } }
+    { id: 'jiejing', t: '结晶', d: '突破到结晶期', h: '结晶丹 + 修为圆满，渡劫破境',
+      chk: function (s) { return s.me.realm >= 2; }, rw: { stones: 800 } },
+    { id: 'cave', t: '安家', d: '把洞府打理起来', h: '「洞府」里升一级灵气，或修一间静室/聚灵阵',
+      chk: function (s) { var c = s.me.cave; if (!c) return false; if (c.qi !== '普通') return true; for (var k in c.fac) { if (c.fac[k] > 0) return true; } return false; }, rw: { stones: 600 } },
+    { id: 'alchemy', t: '丹道', d: '亲手炼成一炉丹', h: '「技艺」里炼丹，先去采灵草或坊市买材料',
+      chk: function (s) { return (s.me.alchemyDone || 0) >= 1; }, rw: { stones: 500 } },
+    { id: 'dao', t: '悟道', d: '点亮一层悟道树', h: '「悟道」观想攒感悟，换悟道点点亮一脉',
+      chk: function (s) { var t = s.me.daoTree || {}; for (var k in t) { if (t[k] > 0) return true; } return false; }, rw: { stones: 500 } },
+    { id: 'secret', t: '秘境', d: '进一次秘境', h: '「地图」→ 寻访秘境，先从通灵秘境开始',
+      chk: function (s) { return (s.me.secrets || 0) >= 1; }, rw: { stones: 800 } },
+    { id: 'partner', t: '道侣', d: '与一人结为道侣', h: '好感 80 后，在「情缘」里表白',
+      chk: function (s) { return !!s.flags.partner; }, rw: { stones: 1000 } },
+    { id: 'fabao', t: '法宝', d: '装备一件法宝', h: '坊市买青锋剑或玄龟盾，在「背包」里装备',
+      chk: function (s) { return !!(s.me.equip && s.me.equip.weapon); }, rw: { stones: 800 } },
+    { id: 'jindan', t: '金丹', d: '结成金丹', h: '结金丹、修为圆满、渡雷劫',
+      chk: function (s) { return s.me.realm >= 3; }, rw: { stones: 1500 } },
+    { id: 'kill10', t: '斩妖十只', d: '累计击败十个敌人', h: '四处游历、领猎妖任务都算',
+      chk: function (s) { return s.me.kills >= 10; }, rw: { stones: 1000 } },
+    { id: 'fame300', t: '声名远播', d: '声望达到 300', h: '晋升、宗门大比、秘境扬名',
+      chk: function (s) { return s.me.fame >= 300; }, rw: { stones: 1500 } },
+    { id: 'juling', t: '具灵', d: '突破到具灵期', h: '具灵丹 + 天材地宝，一步一步来',
+      chk: function (s) { return s.me.realm >= 4; }, rw: { stones: 3000 } },
+    { id: 'yuanying', t: '元婴', d: '突破到元婴期', h: '凝婴丹 + 渡劫，此关十不存一',
+      chk: function (s) { return s.me.realm >= 5; }, rw: { stones: 5000 } },
+    { id: 'huashen', t: '化神', d: '突破到化神期', h: '化神丹 + 天材 + 雷劫，九州没几个人走到这里',
+      chk: function (s) { return s.me.realm >= 6; }, rw: { stones: 10000 } }
   ];
 
   D.daoNames = ['清微', '玄裳', '无咎', '长夜', '守拙', '寒山', '抱一', '闲云', '不归', '拾光', '青芜', '沉舟'];
@@ -1216,11 +1240,11 @@ body {
     rows.push(div());
     D.quests.forEach(function (q, i) {
       var st = s.q.i > i ? '已完成' : (cur === q ? '进行中' : '未开始');
-      rows.push(line((i + 1) + '. ' + q.t + ' · ' + st + ' —— ' + q.d));
+      rows.push(line((cur === q ? '▶ ' : '') + (i + 1) + '. ' + q.t + ' · ' + st + ' —— ' + q.d));
       if (cur === q) rows.push(meta('   怎么做：' + q.h));
     });
     opts.push(opt('Z', '返回', null, 'home', null));
-    return sc('bamboo', '任务', rows, opts);
+    return sc('bamboo', '任务 · ' + (s.q.i) + '/' + D.quests.length, rows, opts);
   };
 
   /* ============ 面板 ============ */
@@ -1995,6 +2019,7 @@ body {
       return { story: ['幻境里你没能走出来。有人把你从阵里拖出来时，你还在喊一个名字。心魔缠身。'], scene: WD.homeScene(s) };
     }
 
+    s.me.secrets = (s.me.secrets || 0) + 1;
     var bossList = D.enemies[id] || D.enemies.tongling;
     var boss = JSON.parse(JSON.stringify(bossList[bossList.length - 1]));
     var tier = id === 'tongling' ? 1 : id === 'gudong' ? 3 : 4;
@@ -2354,6 +2379,7 @@ body {
     var story = [];
     if (WD.roll100() <= ch) {
       WD.addItem(s, r.out, 1);
+      s.me.alchemyDone = (s.me.alchemyDone || 0) + 1;
       story.push('丹成。一炉' + r.name + '，成色尚可。');
       m.skillExp.alchemy += r.exp;
     } else {
@@ -2761,7 +2787,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.21';
+  var VERSION = 'v1.7.22';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
