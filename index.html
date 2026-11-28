@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.27">
+<meta name="wd-version" content="1.7.28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -547,7 +547,7 @@ body {
       chk: function (s) { return s.me.realm > 0 || (s.me.realm === 0 && s.me.sub >= 3); }, rw: { stones: 100 } },
     { id: 'zhuji', t: '筑基', d: '突破到筑基期', h: '先攒 500 灵石（宗门任务最快），坊市买筑基丹，修为满了去「突破」',
       chk: function (s) { return s.me.realm >= 1; }, rw: { stones: 300 } },
-    { id: 'sect', t: '入门', d: '加入青云宗', h: '「宗门」→ 参加入门考核，问心/摸骨/论道过两项就能进',
+    { id: 'sect', t: '入门', d: '加入青云宗', h: '「宗门」→ 参加入门试炼，五项过三项就能进',
       chk: function (s) { return !!s.me.sect; }, rw: { stones: 200 } },
     { id: 'task', t: '差事', d: '完成三次宗门任务', h: '「宗门」里领任务，采药最快',
       chk: function (s) { return (s.me.sectTasks || 0) >= 3; }, rw: { stones: 300 } },
@@ -1395,9 +1395,9 @@ body {
     if (!m.sect) {
       rows.push(line('青云宗 · 山门。你如今的修为，只够做一名散修。'));
       rows.push(div());
-      rows.push(line('入门考核三项，过两项即可入外门：'));
-      rows.push(meta('问心 · 道心 ── 摸骨 · 资质 ── 论道 · 悟性'));
-      rows.push(meta('考不过不丢人，下个月再来。考一次用掉一个月。'));
+      rows.push(line('入门试炼五项，过三项即可入外门：'));
+      rows.push(meta('问心 · 道心 ── 摸骨 · 资质 ── 论道 · 悟性 ── 试步 · 遁速 ── 观气 · 神识'));
+      rows.push(meta('五项全过可直接入内门。考不过下个月再来，考一次用掉一个月。'));
       rows.push(div());
       rows.push(meta('外门弟子每月可领差事，攒贡献能换功法。'));
       opts.push(opt('A', '参加入门考核（一月）', '机缘', 'sectExam', null));
@@ -1693,28 +1693,33 @@ body {
       case 'sectExam': {
         if (m.sect) return finish(['你已是青云宗弟子。'], WD.panelSect(s));
         var tt = WD.tick(s, 1, 'work');
-        var c1 = WD.clamp(35 + m.attrs.dao * 2 + m.attrs.wu, 12, 92);
-        var c2 = WD.clamp(35 + m.attrs.zi * 2 + m.attrs.shi, 12, 92);
-        var c3 = WD.clamp(35 + m.attrs.wu * 2 + m.attrs.yuan, 12, 92);
-        var r1 = WD.roll100() <= c1, r2 = WD.roll100() <= c2, r3 = WD.roll100() <= c3;
-        var n = (r1 ? 1 : 0) + (r2 ? 1 : 0) + (r3 ? 1 : 0);
-        var rows2 = [];
+        var tests = [
+          { t: '问心', a: '道心', c: WD.clamp(35 + m.attrs.dao * 2 + m.attrs.wu, 12, 92) },
+          { t: '摸骨', a: '资质', c: WD.clamp(35 + m.attrs.zi * 2 + m.attrs.shi, 12, 92) },
+          { t: '论道', a: '悟性', c: WD.clamp(35 + m.attrs.wu * 2 + m.attrs.yuan, 12, 92) },
+          { t: '试步', a: '遁速', c: WD.clamp(35 + m.attrs.dun * 2 + m.xianzi * 6, 12, 92) },
+          { t: '观气', a: '神识', c: WD.clamp(35 + m.attrs.shi * 2 + m.attrs.yuan, 12, 92) }
+        ];
+        var rows2 = [], n = 0;
         rows2.push(line('执事把你的手按在问心石上。'));
-        rows2.push(line((r1 ? '问心 —— 过了。' : '问心 —— 没过。') + '（道心 ' + m.attrs.dao + '）'));
-        rows2.push(line((r2 ? '摸骨 —— 过了。' : '摸骨 —— 没过。') + '（资质 ' + m.attrs.zi + '）'));
-        rows2.push(line((r3 ? '论道 —— 过了。' : '论道 —— 没过。') + '（悟性 ' + m.attrs.wu + '）'));
-        if (n >= 2) {
-          m.sect = { rank: '外门弟子', contrib: 0 };
-          m.stones += 50;
-          m.fame += 10;
+        tests.forEach(function (x) {
+          var ok = WD.roll100() <= x.c;
+          if (ok) n++;
+          rows2.push(line((ok ? x.t + ' —— 过了。' : x.t + ' —— 没过。') + '（' + x.a + ' ' + m.attrs[x.a === '道心' ? 'dao' : x.a === '资质' ? 'zi' : x.a === '悟性' ? 'wu' : x.a === '遁速' ? 'dun' : 'shi'] + '）'));
+        });
+        if (n >= 3) {
+          var rank = n >= 5 ? '内门弟子' : '外门弟子';
+          m.sect = { rank: rank, contrib: 0 };
+          m.stones += n >= 5 ? 150 : 50;
+          m.fame += n >= 5 ? 30 : 10;
           rows2.push(div());
-          rows2.push(meta('执事记下你的名字："明日卯时上工。"'));
+          rows2.push(meta(n >= 5 ? '五项全过。执事多看了你一眼："直接进内门。"' : '执事记下你的名字："明日卯时上工。"'));
           var scPass = sc('sky', '入门 · 过了', rows2, [opt('Z', '领腰牌', null, 'sect', null)]);
           if (tt.scene) return finish(tt.story, tt.scene);
-          return { story: ['你成了青云宗外门弟子。'], scene: scPass };
+          return { story: ['你成了青云宗' + rank + '。'], scene: scPass };
         }
         rows2.push(div());
-        rows2.push(warn('三项过了 ' + n + ' 项，不够。'));
+        rows2.push(warn('五项过了 ' + n + ' 项，不够。'));
         var scFail = sc('sky', '入门 · 没过', rows2, [
           opt('A', '下个月再考（一月）', '风险', 'sectExam', null),
           opt('Z', '先回去修炼', null, 'home', null)
@@ -2900,7 +2905,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.27';
+  var VERSION = 'v1.7.28';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
