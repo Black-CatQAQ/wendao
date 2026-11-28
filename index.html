@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.19">
+<meta name="wd-version" content="1.7.20">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2702,7 +2702,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.19';
+  var VERSION = 'v1.7.20';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3108,7 +3108,11 @@ body {
     return '<form class="inputbar" id="freeform" autocomplete="off"><input id="freeinput" placeholder="自由行动：夜探藏经阁、给师兄下蛊、摆摊坑人…" maxlength="40"><button type="submit">行</button></form>';
   }
 
-  function slotLabel(key) { return key === 'auto' ? '自动' : '存档 ' + key.replace('slot', ''); }
+  function slotLabel(key) {
+    if (key === 'auto') return '自动';
+    if (key === 'prev') return '上一世';
+    return '存档 ' + key.replace('slot', '');
+  }
 
   function metaOf(key) {
     var raw = restore(key);
@@ -3123,7 +3127,7 @@ body {
     var info = m ? (m.dao + ' · ' + m.name + ' · ' + m.realm + ' · ' + m.time + (m.ending ? ' · 已终' : '')) : '空档';
     var h = '<div class="slot"><div class="slotinfo">' + esc(slotLabel(key) + ' · ' + info) + '</div><div class="slotbtns">';
     if (m) h += '<button class="minibtn" data-loadkey="' + key + '">读</button>';
-    if (m && key !== 'auto') h += '<button class="minibtn" data-delkey="' + key + '">删</button>';
+    if (m && key !== 'auto' && key !== 'prev') h += '<button class="minibtn" data-delkey="' + key + '">删</button>';
     h += '</div></div>';
     return h;
   }
@@ -3157,6 +3161,7 @@ body {
     h += '<div class="brandbig" style="font-size:24px;letter-spacing:6px;margin-top:18px">读取存档</div>';
     h += '<section class="panel th-gold"><div class="phead">存档位</div><div class="pbody">';
     h += slotRowHTML('auto');
+    h += slotRowHTML('prev');
     for (var i = 1; i <= 6; i++) h += slotRowHTML('slot' + i);
     h += '</div></section>';
     h += '<div class="createfoot"><button class="bigbtn ghost" data-m="title">返回</button></div>';
@@ -3221,6 +3226,7 @@ body {
     var h = '<div class="modal"><div class="panel th-gold"><div class="phead">存档</div><div class="pbody">';
     h += '<div class="row meta">每回合自动存入「自动」档。手动档共六格，点「存」写入当前进度。</div>';
     h += slotRowHTML('auto');
+    h += slotRowHTML('prev');
     for (var i = 1; i <= 6; i++) {
       var key = 'slot' + i;
       var m = metaOf(key);
@@ -3310,6 +3316,10 @@ body {
   }
 
   function doRestart() {
+    try {
+      var raw = restore('auto');
+      if (raw && WD.deserialize(raw)) persist('prev', raw);
+    } catch (e) { }
     G.s = null; G.scene = null; G.story = []; G.create = null; G.overlay = null;
     G.screen = 'title';
     drop('auto');
@@ -3318,12 +3328,17 @@ body {
   }
 
   function newGame() {
-    if (metaOf('auto') && !window.confirm('已有进度，新开一世会覆盖自动存档。继续吗？')) return;
+    var had = false;
+    try {
+      var raw = restore('auto');
+      if (raw && WD.deserialize(raw)) { persist('prev', raw); had = true; }
+    } catch (e) { }
     G.s = null; G.scene = null; G.story = []; G.overlay = null;
     G.create = newCreate();
     G.screen = 'create';
     render();
     window.scrollTo(0, 0);
+    if (had) toast('上一世已存进「上一世」，随时能在读取存档里找回');
   }
 
   function saveGame(key) {
