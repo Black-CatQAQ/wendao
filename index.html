@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.29">
+<meta name="wd-version" content="1.7.30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2840,6 +2840,50 @@ body {
   var SLOT_KEY = function (i) { return 'wdch_slot_' + i; };
   var NATIVE = (typeof window.NativeStore !== 'undefined') ? window.NativeStore : null;
   var SET = { m: 60, s: 65 };
+  var SERIAL = '';
+  var FRIENDS = [];
+  function randCode(n) {
+    var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+    for (var i = 0; i < n; i++) out += a.charAt(Math.floor(Math.random() * a.length));
+    return out;
+  }
+  function loadProfile() {
+    try { SERIAL = restore('serial') || ''; } catch (e) { SERIAL = ''; }
+    if (!SERIAL) { SERIAL = 'WD-' + randCode(4) + '-' + randCode(4); persist('serial', SERIAL); }
+    try { var raw = restore('friends'); FRIENDS = raw ? JSON.parse(raw) : []; } catch (e) { FRIENDS = []; }
+  }
+  function saveFriends() { persist('friends', JSON.stringify(FRIENDS)); }
+  function b64enc(str) { return btoa(unescape(encodeURIComponent(str))); }
+  function b64dec(str) { return decodeURIComponent(escape(atob(str))); }
+  function myCard() {
+    var st = G.s;
+    if (!st) { try { var raw = restore('auto'); if (raw) st = WD.deserialize(raw); } catch (e) { } }
+    var o = { v: 1, id: SERIAL, name: '尚未入道', dao: '', realm: '', path: '', t: Date.now() };
+    if (st && st.me) {
+      o.name = st.me.name; o.dao = st.me.dao; o.realm = WD.realmLabel(st); o.path = st.me.path;
+    }
+    return 'WD1' + b64enc(JSON.stringify(o));
+  }
+  function copyText(t) {
+    if (NATIVE && NATIVE.copy) { try { NATIVE.copy(t); return true; } catch (e) { } }
+    try { navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
+  }
+  function addFriendByCode() {
+    var code = window.prompt('把朋友的名片码粘贴到这里：');
+    if (!code) return;
+    code = code.trim();
+    if (code.indexOf('WD1') !== 0) { toast('这不是有效的名片码'); return; }
+    var o = null;
+    try { o = JSON.parse(b64dec(code.slice(3))); } catch (e) { toast('名片码损坏了'); return; }
+    if (!o || !o.id || !o.name) { toast('名片码不完整'); return; }
+    if (o.id === SERIAL) { toast('这是你自己的名片'); return; }
+    FRIENDS = FRIENDS.filter(function (f) { return f.id !== o.id; });
+    FRIENDS.push({ id: o.id, name: o.name, dao: o.dao || '', realm: o.realm || '散修', path: o.path || '', t: Date.now() });
+    saveFriends();
+    toast('已添加好友：' + o.name);
+    render();
+  }
+
   var TOUR = [
     { sel: '.cmd[data-cmd="cultivate"]', title: '第一步：修炼', text: '点高亮的「修炼」，打坐一个月。修为就是这么涨的。' },
     { sel: '.cmd[data-cmd="quest"]', title: '第二步：看任务', text: '不知道该干什么就点「任务」，它会告诉你下一步做什么。' },
@@ -2914,7 +2958,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.29';
+  var VERSION = 'v1.7.30';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3440,6 +3484,60 @@ body {
     }
   };
 
+  function settingsHTML() {
+    var h = '<div class="create">';
+    h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">设置</div>';
+    h += '<section class="panel th-jade"><div class="phead">声音</div><div class="pbody">';
+    h += '<div class="row">音乐 <b id="volm">' + SET.m + '</b>%</div>';
+    h += '<div class="sliderrow"><input id="vol-music" type="range" min="0" max="100" value="' + SET.m + '"></div>';
+    h += '<div class="row">音效 <b id="vols">' + SET.s + '</b>%</div>';
+    h += '<div class="sliderrow"><input id="vol-sfx" type="range" min="0" max="100" value="' + SET.s + '"></div>';
+    h += '<div class="hr"></div>';
+    h += rowHTML2('拖动即时生效，设置会自动记住。音乐是程序合成的，不需要联网。', 'meta');
+    h += '</div><div class="opts">';
+    h += '<button class="opt" data-m="friends"><span class="num">F</span><span class="txt">好友与序列号</span></button>';
+    h += '<button class="opt" data-m="tour"><span class="num">T</span><span class="txt">重看新手引导</span></button>';
+    h += '<button class="opt" data-m="resetVol"><span class="num">C</span><span class="txt">恢复默认音量</span></button>';
+    h += '<button class="opt" data-m="settingsBack"><span class="num">Z</span><span class="txt">返回</span></button>';
+    h += '</div></section></div>';
+    return h;
+  }
+
+  function friendHTML() {
+    var h = '<div class="create">';
+    h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">好友</div>';
+    h += '<section class="panel th-bamboo"><div class="phead">我的序列号</div><div class="pbody">';
+    h += rowHTML2('序列号 ' + SERIAL);
+    h += rowHTML2('这串号只在本机生成，用来给朋友认人；丢了可以在设置里重生成。', 'meta');
+    h += '<div class="opts" style="border-top:0">';
+    h += '<button class="opt" data-m="copyCard"><span class="num">A</span><span class="txt">复制我的名片（发给朋友）</span></button>';
+    h += '<button class="opt" data-m="addFriend"><span class="num">B</span><span class="txt">粘贴朋友的名片码，添加好友</span></button>';
+    h += '</div></div></section>';
+
+    h += '<section class="panel th-jade"><div class="phead">好友 · ' + FRIENDS.length + ' 人</div><div class="pbody">';
+    if (!FRIENDS.length) {
+      h += rowHTML2('还没有好友。把名片码发给朋友，互相粘一下就能记住。', 'meta');
+    } else {
+      FRIENDS.forEach(function (f) {
+        h += '<div class="slot"><div class="slotinfo">' + esc(f.name + ' · ' + (f.dao || '无道号') + ' · ' + f.realm + (f.path ? ' · ' + pathName(f.path) : '')) +
+          '<br><span class="meta">' + esc(f.id) + '</span></div>' +
+          '<div class="slotbtns"><button class="minibtn" data-delfriend="' + esc(f.id) + '">删</button></div></div>';
+      });
+    }
+    h += '<div class="hr"></div>';
+    h += rowHTML2('没有服务器，好友之间只能互看名片；想知道对方最新进度，让他重新发一次名片。', 'meta');
+    h += '</div></section>';
+    h += '<div class="createfoot"><button class="bigbtn ghost" data-m="title">返回</button></div>';
+    h += '</div>';
+    return h;
+  }
+
+  function pathName(id) {
+    var n = '';
+    (D.paths || []).forEach(function (p) { if (p.id === id) n = p.name; });
+    return n;
+  }
+
   function saveModalHTML() {
     var h = '<div class="modal"><div class="panel th-gold"><div class="phead">存档</div><div class="pbody">';
     h += '<div class="row meta">每回合自动存入「自动」档。手动档共六格，点「存」写入当前进度。</div>';
@@ -3472,6 +3570,7 @@ body {
     else if (G.screen === 'load') h = loadHTML();
     else if (G.screen === 'update') h = updateHTML();
     else if (G.screen === 'settings') h = settingsHTML();
+    else if (G.screen === 'friends') h = friendHTML();
     else if (G.screen === 'game' && G.s) h = gameHTML() + inputbarHTML() + cmdbarHTML() + (G.overlay === 'save' ? saveModalHTML() : '') + tourHTML();
     else h = titleHTML();
     app.innerHTML = h;
@@ -3619,6 +3718,12 @@ body {
     else if (m === 'settings') { G.screen = 'settings'; render(); window.scrollTo(0, 0); }
     else if (m === 'settingsBack') { G.screen = G.s ? 'game' : 'title'; render(); window.scrollTo(0, 0); }
     else if (m === 'applyUpdate') { saveAuto(); applyCached(); }
+    else if (m === 'friends') { G.screen = 'friends'; render(); window.scrollTo(0, 0); }
+    else if (m === 'copyCard') {
+      if (copyText(myCard())) toast('名片已复制，发给朋友就行');
+      else toast('复制失败，试试手动选文字');
+    }
+    else if (m === 'addFriend') addFriendByCode();
     else if (m === 'tour') { startTour(); }
     else if (m === 'testSfx') { if (window.Snd) Snd.test(); }
     else if (m === 'resetVol') { SET.m = 60; SET.s = 65; if (window.Snd) Snd.configure(SET.m, SET.s); saveSettings(); render(); }
@@ -3695,6 +3800,15 @@ body {
     try {
       if (window.Snd && (el.closest('.opt') || el.closest('.cmd') || el.closest('.bigbtn') || el.closest('.chipbtn') || el.closest('.minibtn'))) Snd.tap();
     } catch (e) { }
+    var delF = el.closest('[data-delfriend]');
+    if (delF) {
+      var fid = delF.getAttribute('data-delfriend');
+      if (window.confirm('删掉这个好友？')) {
+        FRIENDS = FRIENDS.filter(function (f) { return f.id !== fid; });
+        saveFriends(); render();
+      }
+      return;
+    }
     var mBtn = el.closest('[data-m]');
     if (mBtn) { menuAction(mBtn.getAttribute('data-m')); return; }
     var saveKey = el.closest('[data-savekey]');
@@ -3782,6 +3896,7 @@ body {
   };
 
   function boot() {
+    loadProfile();
     loadSettings();
     try { if (window.Snd) Snd.configure(SET.m, SET.s); } catch (e) { }
     G.noStore = NATIVE ? false : !store('wdch_probe', '1');
