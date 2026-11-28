@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.3.2">
+<meta name="wd-version" content="2.3.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -297,9 +297,24 @@ body {
 
 .panel-art img, .title-art img, .pframe img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+
+/* ---------- 页面背景 ---------- */
+#bg {
+  position: fixed; inset: 0; z-index: -2;
+  background-size: cover; background-position: center;
+  filter: blur(7px) saturate(.85);
+  opacity: .32;
+  transition: opacity .5s ease;
+}
+#bg::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(251,248,241,.55), rgba(251,248,241,.9));
+}
+
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true"></div>
 <div id="app"></div>
 <script>
 /* 问道长生 · 数据表 */
@@ -3480,7 +3495,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.3.2';
+  var VERSION = 'v2.3.3';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -4156,7 +4171,28 @@ body {
   }
 
   /* ---------- 渲染 ---------- */
+  var lastBg = '';
+  function setBg(key) {
+    var el = document.getElementById('bg');
+    if (!el) return;
+    var pics = (typeof WD !== 'undefined' && WD.PICS) ? WD.PICS : null;
+    var src = pics && (pics[key] || pics.title) ? (pics[key] || pics.title) : '';
+    if (!src || src === lastBg) return;
+    lastBg = src;
+    el.style.backgroundImage = 'url("' + src + '")';
+  }
+  function bgForScreen() {
+    if (G.screen === 'title') return 'title';
+    if (G.screen === 'game' && G.scene) {
+      var k = THEME_ART[G.scene.theme];
+      if (G.scene.art) k = G.scene.art;
+      return k || 'mountain';
+    }
+    return 'title';
+  }
+
   function render() {
+    try { setBg(bgForScreen()); } catch (e) { }
     var app = document.getElementById('app');
     var h = '';
     if (G.screen === 'create') h = createHTML();
