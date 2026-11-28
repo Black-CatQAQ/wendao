@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.28">
+<meta name="wd-version" content="1.7.29">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -260,6 +260,15 @@ body {
 .tt-title { font-weight: 700; color: #2B2620; margin-bottom: 4px; letter-spacing: 1px; }
 .tt-text { color: #4A443B; margin-bottom: 6px; }
 .tt-hint { color: #8C8578; font-size: 11px; }
+
+/* ---------- 更新提示条 ---------- */
+.updatebar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #FBF3E2; border: 1px solid #C9A45C; border-radius: 4px;
+  padding: 7px 10px; margin: 8px 0; font-size: 12.5px; color: #8A6A2F;
+}
+.updatebar b { color: #2B2620; }
+.ubtn { background: #C9A45C; color: #fff; padding: 4px 11px; border-radius: 12px; font-size: 12px; flex: none; }
 
 </style>
 </head>
@@ -2905,7 +2914,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.28';
+  var VERSION = 'v1.7.29';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3292,6 +3301,9 @@ body {
     var s = G.s;
     var h = '';
     h += '<header class="top"><div class="brand">问道长生</div><div class="tl">' + esc(WD.timeLine(s)) + '</div></header>';
+    if (G.remotePending) {
+      h += '<div class="updatebar"><span>新版本 <b>' + esc(G.remotePending) + '</b> 已就绪</span><span class="ubtn" data-m="applyUpdate">立即更新</span></div>';
+    }
     if (G.story && G.story.length) {
       h += '<div class="story">' + G.story.slice(-6).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>';
     }
@@ -3403,6 +3415,7 @@ body {
 
   function doCheckUpdate(manual) {
     if (!NATIVE || !NATIVE.checkRemote) { if (manual) toast('网页版没有联网更新'); return; }
+    G.lastCheck = Date.now();
     G.remoteMsg = '检查中…';
     if (G.screen === 'title' || G.screen === 'update') render();
     try { NATIVE.checkRemote(CONTENT); } catch (e) { if (manual) toast('检查失败'); }
@@ -3416,7 +3429,9 @@ body {
         setTimeout(applyCached, 700);
       } else {
         G.remotePending = v;
-        toast('新版 ' + v + ' 已下载，回主菜单生效');
+        toast('新版 ' + v + ' 已下载，点顶部提示可直接更新');
+        render();
+        try { if (window.Snd) Snd.good(); } catch (e) { }
       }
     } else {
       G.remoteMsg = msg || '已是最新';
@@ -3603,6 +3618,7 @@ body {
     else if (m === 'update') { G.screen = 'update'; render(); window.scrollTo(0, 0); }
     else if (m === 'settings') { G.screen = 'settings'; render(); window.scrollTo(0, 0); }
     else if (m === 'settingsBack') { G.screen = G.s ? 'game' : 'title'; render(); window.scrollTo(0, 0); }
+    else if (m === 'applyUpdate') { saveAuto(); applyCached(); }
     else if (m === 'tour') { startTour(); }
     else if (m === 'testSfx') { if (window.Snd) Snd.test(); }
     else if (m === 'resetVol') { SET.m = 60; SET.s = 65; if (window.Snd) Snd.configure(SET.m, SET.s); saveSettings(); render(); }
@@ -3751,8 +3767,10 @@ body {
   /* ---------- 启动 ---------- */
   window.onAppResume = function () {
     if (!NATIVE) return;
-    if (G.screen === 'title' || G.screen === 'update') {
-      render();
+    if (G.screen === 'title' || G.screen === 'update') render();
+    var now = Date.now();
+    if (!G.lastCheck || now - G.lastCheck > 60000) {
+      G.lastCheck = now;
       setTimeout(function () { try { doCheckUpdate(false); } catch (e) { } }, 300);
     }
   };
@@ -3771,6 +3789,14 @@ body {
     G.screen = 'title';
     render();
     setTimeout(function () { doCheckUpdate(false); }, 600);
+    setInterval(function () {
+      if (!NATIVE || !NATIVE.checkRemote) return;
+      if (G.screen !== 'game' && G.screen !== 'title') return;
+      var now = Date.now();
+      if (G.lastCheck && now - G.lastCheck < 240000) return;
+      G.lastCheck = now;
+      doCheckUpdate(false);
+    }, 300000);
   }
   boot();
 })();
