@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.4.3">
+<meta name="wd-version" content="2.4.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3516,7 +3516,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.4.3';
+  var VERSION = 'v2.4.4';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -4044,30 +4044,52 @@ body {
   }
 
   var VER_API = 'https://api.github.com/repos/Black-CatQAQ/wendao/contents/version.json?ref=main';
-  function fastCheck() {
-    if (!NATIVE || !NATIVE.httpGetText) return false;
+  function fastCheckAsync(cb) {
+    var done = false;
+    function finish(ok) {
+      if (done) return;
+      done = true;
+      cb(ok);
+    }
+    var timer = setTimeout(function () { finish(false); }, 6000);
     try {
-      var raw = NATIVE.httpGetText(VER_API);
-      if (!raw || raw.charAt(0) !== '{') return false;
-      var o = JSON.parse(raw);
-      if (!o || !o.content) return false;
-      var json = atob(o.content.replace(/\n/g, ''));
-      var m = /"v"\s*:\s*"([0-9.]+)"/.exec(json);
-      if (!m) return false;
-      G.remoteVer = m[1];
-      if (vcmp(m[1], CONTENT) <= 0) {
-        G.remoteMsg = '已是最新';
-        hideBoot();
-        if (G.screen === 'title' || G.screen === 'update') render();
-        return true;
-      }
-      return false;
-    } catch (e) { return false; }
+      fetch(VER_API + '&t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (o) {
+          clearTimeout(timer);
+          var json = '';
+          try { json = atob((o && o.content || '').replace(/\n/g, '')); } catch (e) { finish(false); return; }
+          var m = /"v"\s*:\s*"([0-9.]+)"/.exec(json);
+          if (!m) { finish(false); return; }
+          G.remoteVer = m[1];
+          if (vcmp(m[1], CONTENT) <= 0) {
+            G.remoteMsg = '已是最新';
+            hideBoot();
+            if (G.screen === 'title' || G.screen === 'update') render();
+            finish(true);
+          } else {
+            finish(false);
+          }
+        })
+        .catch(function () { clearTimeout(timer); finish(false); });
+    } catch (e) {
+      clearTimeout(timer);
+      finish(false);
+    }
   }
 
   function doCheckUpdate(manual) {
     if (!NATIVE || !NATIVE.checkRemote) { if (manual) toast('网页版没有联网更新'); return; }
-    if (!manual && fastCheck()) return;
+    if (!manual) {
+      fastCheckAsync(function (handled) {
+        if (!handled) runNativeCheck(manual);
+      });
+      return;
+    }
+    runNativeCheck(manual);
+  }
+
+  function runNativeCheck(manual) {
     G.lastCheck = Date.now();
     G.remoteMsg = '检查中…';
     if (G.screen === 'title' || G.screen === 'update') render();
@@ -4669,7 +4691,7 @@ body {
     delStore('wdch_probe');
     G.screen = 'title';
     render();
-    setTimeout(function () { showBoot('检查更新中…'); doCheckUpdate(false); setTimeout(hideBoot, 12000); }, 600);
+    setTimeout(function () { showBoot('检查更新中…'); doCheckUpdate(false); setTimeout(hideBoot, 10000); }, 250);
     setInterval(function () {
       if (!NATIVE || !NATIVE.checkRemote) return;
       if (G.screen !== 'game' && G.screen !== 'title') return;
