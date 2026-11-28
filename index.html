@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.6.1">
+<meta name="wd-version" content="2.6.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -363,6 +363,7 @@ body {
 .sp-text { font-size: 12px; color: #8C8578; letter-spacing: 2px; margin-top: 6px; }
 .sp-bar { width: 160px; height: 3px; border-radius: 2px; overflow: hidden; background: rgba(111,166,152,.18); margin-top: 4px; }
 .sp-bar i { display: block; height: 100%; width: 40%; border-radius: 2px; background: linear-gradient(90deg,#6FA698,#C9A45C); animation: spmove 1.1s infinite ease-in-out; }
+.sp-skip { margin-top: 14px; font-size: 12px; color: #A79E8F; letter-spacing: 2px; padding: 6px 14px; border: 1px solid rgba(140,133,120,.35); border-radius: 999px; }
 @keyframes spmove { 0% { transform: translateX(-110%); } 100% { transform: translateX(300%); } }
 
 
@@ -383,6 +384,7 @@ body {
   <div class="sp-title">问道长生</div>
   <div class="sp-text" id="spText">正在检测更新…</div>
   <div class="sp-bar"><i></i></div>
+  <div class="sp-skip" data-m="skipCheck">跳过</div>
 </div>
 <div id="bootbar"><div class="bb-text">检查更新中…</div><div class="bb-track"><i></i></div></div>
 <div id="app"></div>
@@ -3706,7 +3708,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.6.1';
+  var VERSION = 'v2.6.2';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -4241,7 +4243,7 @@ body {
   function fastCheckAsync(cb) {
     showBoot('检查更新中…');
     var done = false, best = '';
-    var timer = setTimeout(decide, 2000);
+    var timer = setTimeout(decide, 4000);
     function decide() {
       if (done) return;
       done = true;
@@ -4304,8 +4306,16 @@ body {
     }
     G.lastCheck = Date.now();
     G.remoteMsg = '检查中…';
+    showBoot('正在下载新版本…');
     if (G.screen === 'title' || G.screen === 'update') render();
     try { NATIVE.checkRemote(CONTENT); } catch (e) { if (manual) toast('检查失败'); }
+    setTimeout(function () {
+      if (G.remoteMsg === '检查中…') {
+        G.remoteMsg = '检查超时，稍后自动重试';
+        hideBoot();
+        if (G.screen === 'title' || G.screen === 'update') render();
+      }
+    }, 20000);
   }
 
   window.onRemoteResult = function (v, msg) {
@@ -4741,6 +4751,7 @@ body {
     }
     else if (m === 'title') { G.screen = 'title'; G.overlay = null; render(); window.scrollTo(0, 0); }
     else if (m === 'closeModal') { G.overlay = null; render(); }
+    else if (m === 'skipCheck') { hideBoot(); }
     else if (m === 'export') doExport();
     else if (m === 'import') doImport();
     else if (m === 'restart') {
@@ -4925,7 +4936,6 @@ body {
     G.screen = 'title';
     render();
     setTimeout(function () { doCheckUpdate(false); }, 250);
-    setTimeout(hideBoot, 3500);
     setInterval(function () {
       if (!NATIVE || !NATIVE.checkRemote) return;
       if (G.screen !== 'game' && G.screen !== 'title') return;
