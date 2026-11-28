@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.6.3">
+<meta name="wd-version" content="2.6.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3708,7 +3708,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.6.3';
+  var VERSION = 'v2.6.4';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -4281,7 +4281,6 @@ body {
       } catch (e) { }
     }
     tryUrl('https://api.github.com/repos/Black-CatQAQ/wendao/contents/version.json?ref=main');
-    tryUrl('https://cdn.jsdelivr.net/gh/Black-CatQAQ/wendao@main/version.json');
   }
 
   function doCheckUpdate(manual) {
@@ -4290,11 +4289,26 @@ body {
       if (G.lastCheck && Date.now() - G.lastCheck < 60000) { hideBoot(); return; }
       fastCheckAsync(function (handled) {
         G.lastCheck = Date.now();
-        if (!handled) runNativeCheck(false);
+        if (handled) return;
+        if (G.remoteVer && vcmp(G.remoteVer, CONTENT) > 0) { forceDownload(); return; }
+        runNativeCheck(false);
       });
       return;
     }
     runNativeCheck(manual);
+  }
+
+  function forceDownload() {
+    G.remoteMsg = '正在下载新版本…';
+    showBoot('正在下载新版本…');
+    try { NATIVE.checkRemote(CONTENT); } catch (e) { hideBoot(); }
+    setTimeout(function () {
+      if (G.remoteMsg === '正在下载新版本…') {
+        G.remoteMsg = '下载超时，稍后自动重试';
+        hideBoot();
+        if (G.screen === 'title' || G.screen === 'update') render();
+      }
+    }, 30000);
   }
 
   function runNativeCheck(manual) {
