@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.0.3">
+<meta name="wd-version" content="2.0.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3189,11 +3189,18 @@ body {
     setTimeout(updateTour, 0);
   }
   function startTour() {
+    if (!G.s) {
+      try {
+        var raw = restore('auto');
+        if (raw) G.s = WD.deserialize(raw);
+      } catch (e) { }
+    }
     if (!G.s) { toast('先进游戏再开引导'); return; }
     G.tour = { step: 0 };
     G.screen = 'game';
+    G.overlay = null;
     render();
-    setTimeout(updateTour, 30);
+    setTimeout(updateTour, 60);
   }
   function loadSettings() {
     try {
@@ -3210,7 +3217,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.0.3';
+  var VERSION = 'v2.0.4';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
