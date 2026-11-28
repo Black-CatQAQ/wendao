@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.18">
+<meta name="wd-version" content="1.7.19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2702,7 +2702,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.18';
+  var VERSION = 'v1.7.19';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3147,6 +3147,7 @@ body {
     h += '<button class="bigbtn ghost" data-m="settings">设置 · 声音</button>';
     h += '</div>';
     h += '<div class="footnote">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
+    if (G.remoteMsg) h += '<div class="tnote">更新：' + esc(G.remoteMsg) + '</div>';
     h += '</div>';
     return h;
   }
@@ -3184,9 +3185,18 @@ body {
     return h;
   }
 
+  function applyCached() {
+    try {
+      if (NATIVE && NATIVE.loadCached) { NATIVE.loadCached(); return; }
+      var p = NATIVE && NATIVE.cachedPath ? NATIVE.cachedPath() : '';
+      if (p) location.href = 'file://' + p;
+    } catch (e) { }
+  }
+
   function doCheckUpdate(manual) {
     if (!NATIVE || !NATIVE.checkRemote) { if (manual) toast('网页版没有联网更新'); return; }
-    if (manual) toast('正在检查…');
+    G.remoteMsg = '检查中…';
+    if (G.screen === 'title' || G.screen === 'update') render();
     try { NATIVE.checkRemote(CONTENT); } catch (e) { if (manual) toast('检查失败'); }
   }
 
@@ -3195,18 +3205,14 @@ body {
       G.remoteMsg = '发现新版 ' + v + '，已下载';
       if (G.screen === 'title' || G.screen === 'update') {
         toast('发现新版 ' + v + '，正在载入');
-        setTimeout(function () {
-          try {
-            var p = NATIVE.cachedPath ? NATIVE.cachedPath() : '';
-            if (p) location.href = 'file://' + p;
-          } catch (e) { }
-        }, 700);
+        setTimeout(applyCached, 700);
       } else {
-        toast('新版 ' + v + ' 已下载，下次打开生效');
+        G.remotePending = v;
+        toast('新版 ' + v + ' 已下载，回主菜单生效');
       }
     } else {
       G.remoteMsg = msg || '已是最新';
-      if (G.screen === 'update') { render(); }
+      if (G.screen === 'title' || G.screen === 'update') render();
       else if (msg && msg !== '已是最新') toast(msg);
     }
   };
@@ -3246,6 +3252,10 @@ body {
     else h = titleHTML();
     app.innerHTML = h;
     if (G.tour) setTimeout(updateTour, 0);
+    if (G.screen === 'title' && G.remotePending && !G.applying) {
+      G.applying = true;
+      setTimeout(function () { G.applying = false; applyCached(); }, 600);
+    }
     if (G.toast) {
       var t = document.createElement('div');
       t.className = 'toast';
@@ -3519,7 +3529,7 @@ body {
     delStore('wdch_probe');
     G.screen = 'title';
     render();
-    setTimeout(function () { doCheckUpdate(false); }, 1200);
+    setTimeout(function () { doCheckUpdate(false); }, 600);
   }
   boot();
 })();
