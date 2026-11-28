@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.39">
+<meta name="wd-version" content="1.7.40">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2883,9 +2883,9 @@ body {
     return String(Math.floor(10000000 + Math.random() * 90000000));
   }
   function cloudExists(serial) {
-    if (!NATIVE || !NATIVE.httpGetText || typeof SYNC_BASE === 'undefined') return false;
+    if (typeof SYNC_BASE === 'undefined') return false;
     try {
-      var r = NATIVE.httpGetText(SYNC_BASE + '?serial=' + serial);
+      var r = httpGetText(SYNC_BASE + '?serial=' + serial);
       if (!r || r === 'null' || r.charAt(0) !== '{') return false;
       var o = JSON.parse(r);
       return !!(o && o.serial);
@@ -2909,23 +2909,37 @@ body {
   var SYNC_BASE = 'https://emotional-crawdad-d0d8oi0eae2f95-1543969966.ap-shanghai.app.tcloudbase.com/card';
   var LEGACY_BASE = 'https://api.restful-api.dev/objects';
   var LEGACY_DIR = LEGACY_BASE + '/ff808181a09d98f701a220f605cd6dd5';
+  function xhrHttp(method, url, body) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open(method, url, false);
+      if (body) x.setRequestHeader('Content-Type', 'text/plain;charset=UTF-8');
+      x.send(body || null);
+      if (x.status >= 200 && x.status < 300) return x.responseText;
+      return 'ERR:' + x.status;
+    } catch (e) { return 'ERR:' + (e && e.message ? e.message : 'xhr'); }
+  }
+  function httpGetText(url) {
+    if (NATIVE && NATIVE.httpGetText) return NATIVE.httpGetText(url);
+    return xhrHttp('GET', url);
+  }
+  function httpSend(method, url, body) {
+    if (NATIVE && NATIVE.httpSend) return NATIVE.httpSend(method, url, body);
+    return xhrHttp(method, url, body);
+  }
   function httpJson(method, url, body) {
-    if (!NATIVE) return null;
     var r = null;
     if (method === 'GET') {
-      if (!NATIVE.httpGetText) return null;
-      r = NATIVE.httpGetText(url);
+      r = httpGetText(url);
     } else {
-      if (!NATIVE.httpSend) return null;
-      r = NATIVE.httpSend(method, url, body ? JSON.stringify(body) : '');
+      r = httpSend(method, url, body ? JSON.stringify(body) : '');
     }
     if (!r) return null;
     if (r.charAt(0) !== '{' && r.charAt(0) !== '[' && r !== 'null') return null;
     try { return JSON.parse(r); } catch (e) { return null; }
   }
   function cloudDir() {
-    if (!NATIVE || !NATIVE.httpGetText) return null;
-    var r = NATIVE.httpGetText(LEGACY_DIR);
+    var r = httpGetText(LEGACY_DIR);
     if (!r || r.charAt(0) !== '{') return null;
     try {
       var o = JSON.parse(r);
@@ -2934,8 +2948,7 @@ body {
     return null;
   }
   function cloudWriteDir(map) {
-    if (!NATIVE || !NATIVE.httpSend) return false;
-    var r = NATIVE.httpSend('PUT', LEGACY_DIR, JSON.stringify({ name: 'WD_DIR', data: { map: map } }));
+    var r = httpSend('PUT', LEGACY_DIR, JSON.stringify({ name: 'WD_DIR', data: { map: map } }));
     return !!(r && r.charAt(0) === '{');
   }
   function myCardData() {
@@ -2957,7 +2970,6 @@ body {
     return (rec && rec.card) ? rec.card : null;
   }
   function syncMe() {
-    if (!NATIVE || !NATIVE.httpSend) { G.cloudMsg = '这个环境不能联网同步'; return false; }
     var card = myCardData();
     if (!card) { G.cloudMsg = '还没有角色可同步'; return false; }
     var res = httpJson('POST', SYNC_BASE, {
@@ -2969,8 +2981,8 @@ body {
       var body = JSON.stringify({ name: 'WD_' + SERIAL, data: card });
       var id = (map[SERIAL] && map[SERIAL].id) || (restore('cloudId') || '');
       var r = '';
-      if (id) r = NATIVE.httpSend('PUT', LEGACY_BASE + '/' + id, body);
-      if (!r || r.charAt(0) !== '{') r = NATIVE.httpSend('POST', LEGACY_BASE, body);
+      if (id) r = httpSend('PUT', LEGACY_BASE + '/' + id, body);
+      if (!r || r.charAt(0) !== '{') r = httpSend('POST', LEGACY_BASE, body);
       var o = null;
       try { o = JSON.parse(r); } catch (e) { o = null; }
       if (!o || !o.id) { G.cloudMsg = '同步失败：' + String(r).slice(0, 40); return false; }
@@ -3157,7 +3169,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.39';
+  var VERSION = 'v1.7.40';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
