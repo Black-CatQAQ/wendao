@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="2.4.1">
+<meta name="wd-version" content="2.4.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3516,7 +3516,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v2.4.1';
+  var VERSION = 'v2.4.2';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3970,7 +3970,7 @@ body {
     var info = m ? (m.dao + ' · ' + m.name + ' · ' + m.realm + ' · ' + m.time + (m.ending ? ' · 已终' : '')) : '空档';
     var h = '<div class="slot"><div class="slotinfo">' + esc(slotLabel(key) + ' · ' + info) + '</div><div class="slotbtns">';
     if (m) h += '<button class="minibtn" data-loadkey="' + key + '">读</button>';
-    if (m && key !== 'auto' && key !== 'prev') h += '<button class="minibtn" data-delkey="' + key + '">删</button>';
+    if (m) h += '<button class="minibtn" data-delkey="' + key + '">删</button>';
     h += '</div></div>';
     return h;
   }
@@ -4189,6 +4189,7 @@ body {
       '<button class="opt" data-m="export"><span class="num">E</span><span class="txt">' + (NATIVE ? '复制存档到剪贴板' : '导出存档文件') + '</span></button>' +
       '<button class="opt" data-m="import"><span class="num">I</span><span class="txt">' + (NATIVE ? '粘贴导入存档' : '导入存档文件') + '</span></button>' +
       '<button class="opt" data-m="restart"><span class="num">R</span><span class="txt">回主菜单（当前进度仍自动保存）</span></button>' +
+      '<button class="opt" data-m="clearAll"><span class="num">D</span><span class="txt">删除全部存档</span></button>' +
       '<button class="opt" data-m="closeModal"><span class="num">Z</span><span class="txt">关闭</span></button>' +
       '</div></div></div>';
     return h;
@@ -4376,9 +4377,29 @@ body {
   }
 
   function delSlot(key) {
-    if (!window.confirm('删除「' + slotLabel(key) + '」？删了就找不回来。')) return;
+    var msg = key === 'auto'
+      ? '这是当前进度，删了就回主菜单，而且找不回来。确定删？'
+      : '删除「' + slotLabel(key) + '」？删了就找不回来。';
+    if (!window.confirm(msg)) return;
     drop(key);
+    if (key === 'auto' && G.s) {
+      G.s = null; G.scene = null; G.story = [];
+      G.screen = 'title'; G.overlay = null;
+    }
+    toast('已删除');
     render();
+    window.scrollTo(0, 0);
+  }
+
+  function clearAllSaves() {
+    if (!window.confirm('删除全部存档（自动、上一世、六个手动档）？这会清空所有进度，不能恢复。')) return;
+    ['auto', 'prev', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'].forEach(function (k) {
+      try { drop(k); } catch (e) { }
+    });
+    G.s = null; G.scene = null; G.story = []; G.overlay = null; G.screen = 'title';
+    toast('全部存档已删除');
+    render();
+    window.scrollTo(0, 0);
   }
 
   function menuAction(m) {
