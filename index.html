@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.42">
+<meta name="wd-version" content="1.8.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -2879,6 +2879,41 @@ body {
   var SET = { m: 60, s: 65 };
   var SERIAL = '';
   var FRIENDS = [];
+  var ACCOUNT = null;
+  function loadAccount() {
+    try {
+      var raw = restore('account');
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.user && /^\d{8}$/.test(o.serial || '')) ACCOUNT = o;
+      }
+    } catch (e) { ACCOUNT = null; }
+  }
+  function saveAccount() {
+    if (ACCOUNT) persist('account', JSON.stringify(ACCOUNT));
+    else drop('account');
+  }
+  function doAuth(type) {
+    var u = document.getElementById('acc-user');
+    var pw = document.getElementById('acc-pass');
+    var user = u ? u.value.trim() : '';
+    var pass = pw ? pw.value : '';
+    if (!/^[A-Za-z0-9]{4,16}$/.test(user)) { toast('账号要 4-16 位字母或数字'); return; }
+    if (!/^[A-Za-z0-9]{6,20}$/.test(pass)) { toast('密码要 6-20 位字母或数字'); return; }
+    var res = httpJson('POST', SYNC_BASE, { type: type, user: user, pass: pass });
+    if (!res) { toast('连不上服务器'); return; }
+    if (!res.ok) { toast(res.error || '失败了'); return; }
+    ACCOUNT = { user: res.user, serial: String(res.serial) };
+    SERIAL = ACCOUNT.serial;
+    persist('serial', SERIAL);
+    saveAccount();
+    drop('cloudId');
+    syncMe();
+    G.cloudMsg = (type === 'register' ? '注册成功，已登录 ' : '已登录 ') + ACCOUNT.user;
+    G.screen = 'title';
+    toast(G.cloudMsg);
+    render();
+  }
   function newSerial() {
     return String(Math.floor(10000000 + Math.random() * 90000000));
   }
@@ -3169,7 +3204,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.42';
+  var VERSION = 'v1.8.0';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3648,7 +3683,8 @@ body {
     h += '<button class="bigbtn ghost" data-m="update">更新 · 内容 ' + CONTENT + '</button>';
     h += '<button class="bigbtn ghost" data-m="settings">设置 · 声音</button>';
     h += '</div>';
-    h += '<div class="tnote"><span class="tlink" data-m="friends">好友' + (FRIENDS.length ? ' ' + FRIENDS.length + ' 人' : '') + '</span></div>';
+    h += '<div class="tnote"><span class="tlink" data-m="friends">好友' + (FRIENDS.length ? ' ' + FRIENDS.length + ' 人' : '') + '</span>' +
+      (ACCOUNT ? ' · 账号 ' + esc(ACCOUNT.user) : ' · <span class="tlink" data-m="account">登录 / 注册</span>') + '</div>';
     h += '<div class="footnote" id="verText">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
     if (G.remoteMsg) h += '<div class="tnote">更新：' + esc(G.remoteMsg) + '</div>';
     h += '</div>';
@@ -3743,6 +3779,36 @@ body {
     return h;
   }
 
+  function accountHTML() {
+    var h = '<div class="create">';
+    h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">账号</div>';
+    if (ACCOUNT) {
+      h += '<section class="panel th-jade"><div class="phead">已登录</div><div class="pbody">';
+      h += rowHTML2('账号 ' + ACCOUNT.user);
+      h += rowHTML2('序列号 ' + ACCOUNT.serial.slice(0, 4) + ' ' + ACCOUNT.serial.slice(4), 'meta');
+      h += '<div class="hr"></div>';
+      h += rowHTML2('同一台设备打开会自动登录；换设备用这个账号密码登回来。', 'meta');
+      h += '</div><div class="opts">';
+      h += '<button class="opt" data-m="logout"><span class="num">A</span><span class="txt">退出登录</span></button>';
+      h += '<button class="opt" data-m="settingsBack"><span class="num">Z</span><span class="txt">返回</span></button>';
+      h += '</div></section>';
+    } else {
+      h += '<section class="panel th-jade"><div class="phead">注册 / 登录</div><div class="pbody">';
+      h += '<div class="field"><label>账号</label><input id="acc-user" maxlength="16" placeholder="4-16 位字母或数字" autocomplete="off"></div>';
+      h += '<div class="field"><label>密码</label><input id="acc-pass" type="password" maxlength="20" placeholder="6-20 位字母或数字" autocomplete="off"></div>';
+      h += '<div class="hr"></div>';
+      h += rowHTML2('账号名全局唯一，注册后这台设备自动登录。', 'meta');
+      h += rowHTML2('账号只解决身份和好友，不存存档；存档仍在本机。', 'meta');
+      h += '</div><div class="opts">';
+      h += '<button class="opt" data-m="doRegister"><span class="num">A</span><span class="txt">注册新账号</span></button>';
+      h += '<button class="opt" data-m="doLogin"><span class="num">B</span><span class="txt">用已有账号登录</span></button>';
+      h += '<button class="opt" data-m="settingsBack"><span class="num">Z</span><span class="txt">返回</span></button>';
+      h += '</div></section>';
+    }
+    h += '</div>';
+    return h;
+  }
+
   function friendHTML() {
     var h = '<div class="create">';
     h += '<div class="brandbig" style="font-size:22px;letter-spacing:6px;margin-top:16px">好友</div>';
@@ -3813,6 +3879,7 @@ body {
     else if (G.screen === 'update') h = updateHTML();
     else if (G.screen === 'settings') h = settingsHTML();
     else if (G.screen === 'friends') h = friendHTML();
+    else if (G.screen === 'account') h = accountHTML();
     else if (G.screen === 'game' && G.s) h = gameHTML() + inputbarHTML() + cmdbarHTML() + (G.overlay === 'save' ? saveModalHTML() : '') + tourHTML();
     else h = titleHTML();
     app.innerHTML = h;
@@ -3958,8 +4025,17 @@ body {
     else if (m === 'load') { G.screen = 'load'; render(); window.scrollTo(0, 0); }
     else if (m === 'update') { G.screen = 'update'; render(); window.scrollTo(0, 0); }
     else if (m === 'settings') { G.screen = 'settings'; render(); window.scrollTo(0, 0); }
-    else if (m === 'settingsBack') { G.screen = G.s ? 'game' : 'title'; render(); window.scrollTo(0, 0); }
+    else if (m === 'settingsBack') { G.screen = G.accountBack === 'account' ? 'title' : (G.s ? 'game' : 'title'); G.accountBack = null; render(); window.scrollTo(0, 0); }
     else if (m === 'applyUpdate') { saveAuto(); applyCached(); }
+    else if (m === 'account') { G.accountBack = G.screen; G.screen = 'account'; render(); window.scrollTo(0, 0); }
+    else if (m === 'doRegister') { doAuth('register'); }
+    else if (m === 'doLogin') { doAuth('login'); }
+    else if (m === 'logout') {
+      if (!window.confirm('退出登录？存档和角色还在本机，不会丢。')) return;
+      ACCOUNT = null; saveAccount();
+      toast('已退出登录');
+      render();
+    }
     else if (m === 'friends') {
       G.friendsBack = G.screen === 'game' ? 'game' : 'title';
       G.screen = 'friends';
@@ -4169,6 +4245,8 @@ body {
 
   function boot() {
     loadProfile();
+    loadAccount();
+    if (ACCOUNT) { SERIAL = ACCOUNT.serial; persist('serial', SERIAL); }
     loadSettings();
     try { if (window.Snd) Snd.configure(SET.m, SET.s); } catch (e) { }
     G.noStore = NATIVE ? false : !store('wdch_probe', '1');
