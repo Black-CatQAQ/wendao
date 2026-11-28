@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.31">
+<meta name="wd-version" content="1.7.32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -3085,7 +3085,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.31';
+  var VERSION = 'v1.7.32';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
@@ -3475,7 +3475,7 @@ body {
   var CMDS = [
     ['面板', 'status'], ['任务', 'quest'], ['修炼', 'cultivate'], ['闭关', 'closePanel'], ['突破', 'breakPanel'],
     ['悟道', 'dao'], ['洞府', 'cave'], ['地图', 'map'], ['背包', 'bag'], ['坊市', 'market'],
-    ['宗门', 'sect'], ['技艺', 'skill'], ['情缘', 'love'], ['存档', 'save'], ['设置', 'settings'], ['帮助', 'help'], ['菜单', 'menu']
+    ['宗门', 'sect'], ['技艺', 'skill'], ['情缘', 'love'], ['好友', 'friends'], ['存档', 'save'], ['设置', 'settings'], ['帮助', 'help'], ['菜单', 'menu']
   ];
 
   function gameHTML() {
@@ -3547,6 +3547,7 @@ body {
     h += '<button class="bigbtn ghost" data-m="update">更新 · 内容 ' + CONTENT + '</button>';
     h += '<button class="bigbtn ghost" data-m="settings">设置 · 声音</button>';
     h += '</div>';
+    h += '<div class="tnote"><span class="tlink" data-m="friends">好友' + (FRIENDS.length ? ' ' + FRIENDS.length + ' 人' : '') + '</span></div>';
     h += '<div class="footnote">' + VERSION + ' · 单机离线 · 会死人，寿元会耗尽</div>';
     if (G.remoteMsg) h += '<div class="tnote">更新：' + esc(G.remoteMsg) + '</div>';
     h += '</div>';
@@ -3666,7 +3667,7 @@ body {
     h += '<div class="hr"></div>';
     h += rowHTML2('进度存在公共测试接口上，只要对方点过同步，你刷新就能看到他的最新境界。', 'meta');
     h += '</div></section>';
-    h += '<div class="createfoot"><button class="bigbtn ghost" data-m="title">返回</button></div>';
+    h += '<div class="createfoot"><button class="bigbtn ghost" data-m="friendsBack">返回</button></div>';
     h += '</div>';
     return h;
   }
@@ -3857,7 +3858,18 @@ body {
     else if (m === 'settings') { G.screen = 'settings'; render(); window.scrollTo(0, 0); }
     else if (m === 'settingsBack') { G.screen = G.s ? 'game' : 'title'; render(); window.scrollTo(0, 0); }
     else if (m === 'applyUpdate') { saveAuto(); applyCached(); }
-    else if (m === 'friends') { G.screen = 'friends'; render(); window.scrollTo(0, 0); }
+    else if (m === 'friends') {
+      G.friendsBack = G.screen === 'game' ? 'game' : 'title';
+      G.screen = 'friends';
+      render();
+      window.scrollTo(0, 0);
+      if (G.s) setTimeout(function () { if (G.screen === 'friends') { syncMe(); render(); } }, 300);
+    }
+    else if (m === 'friendsBack') {
+      G.screen = G.friendsBack === 'game' ? 'game' : 'title';
+      render();
+      window.scrollTo(0, 0);
+    }
     else if (m === 'syncMe') { syncMe(); render(); }
     else if (m === 'refreshFriends') refreshFriends();
     else if (m === 'addFriend') addFriendBySerial();
