@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF8F1">
-<meta name="wd-version" content="1.7.25">
+<meta name="wd-version" content="1.7.26">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>问道长生 · 修仙模拟器</title>
 <style>
@@ -547,7 +547,7 @@ body {
       chk: function (s) { return s.me.realm > 0 || (s.me.realm === 0 && s.me.sub >= 3); }, rw: { stones: 100 } },
     { id: 'zhuji', t: '筑基', d: '突破到筑基期', h: '先攒 500 灵石（宗门任务最快），坊市买筑基丹，修为满了去「突破」',
       chk: function (s) { return s.me.realm >= 1; }, rw: { stones: 300 } },
-    { id: 'sect', t: '入门', d: '加入青云宗', h: '「宗门」→ 参加入门试炼，炼气期就能过',
+    { id: 'sect', t: '入门', d: '加入青云宗', h: '「宗门」→ 参加入门考核，问心/摸骨/试步过两项就能进',
       chk: function (s) { return !!s.me.sect; }, rw: { stones: 200 } },
     { id: 'task', t: '差事', d: '完成三次宗门任务', h: '「宗门」里领任务，采药最快',
       chk: function (s) { return (s.me.sectTasks || 0) >= 3; }, rw: { stones: 300 } },
@@ -959,7 +959,7 @@ body {
     var rows = [];
     rows.push({ k: 'line', t: '道号 ' + m.dao + ' · ' + m.name + ' · ' + m.gender + ' · ' + WD.age(s) + ' 岁' });
     rows.push({ k: 'bar', label: '寿元', v: '余 ' + (m.lifeMax - WD.age(s)) + ' 年', p: lifeP, color: lifeP < 25 ? C.hp : C.life });
-    rows.push({ k: 'line', t: '境界 ' + WD.realmLabel(s) + ' · 宗门 ' + (m.sect ? D.sect.name + '·' + m.sect.rank : '无') });
+    rows.push({ k: 'line', t: '境界 ' + WD.realmLabel(s) + ' · 宗门 ' + (m.sect ? D.sect.name + '·' + m.sect.rank : '散修') });
     rows.push({ k: 'line', t: '资质 ' + a.zi + ' · 悟性 ' + a.wu + ' · 神识 ' + a.shi + ' · 遁速 ' + a.dun + ' · 道心 ' + a.dao + ' · 仙缘 ' + a.yuan });
     var chips = [{ t: D.xianzi[m.xianzi], color: C.gold }];
     m.elements.forEach(function (el) { chips.push({ t: el, color: D.elColor[el] }); });
@@ -1393,11 +1393,16 @@ body {
   WD.panelSect = function (s) {
     var m = s.me, rows = [], opts = [];
     if (!m.sect) {
-      rows.push(line('青云宗山门巍峨，执事弟子正在登记新入门的凡人。'));
-      rows.push(meta('入门试炼：心神问询与一段石阶。修为太低者也可能被刷下。'));
-      opts.push(opt('A', '参加入门试炼', '机缘', 'sectJoin', null));
+      rows.push(line('青云宗 · 山门。你如今的修为，只够做一名散修。'));
+      rows.push(div());
+      rows.push(line('入门考核三项，过两项即可入外门：'));
+      rows.push(meta('问心 · 看道心 ── 摸骨 · 看资质 ── 试步 · 看遁速'));
+      rows.push(meta('考不过不丢人，下个月再来。考一次用掉一个月。'));
+      rows.push(div());
+      rows.push(meta('外门弟子每月可领差事，攒贡献能换功法。'));
+      opts.push(opt('A', '参加入门考核（一月）', '机缘', 'sectExam', null));
       opts.push(opt('Z', '返回', null, 'home', null));
-      return sc('sky', '青云宗', rows, opts);
+      return sc('sky', '青云宗 · 山门', rows, opts);
     }
     rows.push(line('青云宗 · ' + m.sect.rank + ' · 贡献 ' + m.sect.contrib));
     rows.push(bar('贡献', String(m.sect.contrib), Math.min(100, Math.round(m.sect.contrib / 18)), C.sky));
@@ -1412,8 +1417,8 @@ body {
     opts.push(opt('Y', '换地阶功法（贡献 600）', null, 'sectTech', '地'));
     if (m.sect.rank === '真传弟子' || m.sect.rank === '长老') opts.push(opt('T', '入藏经阁顶层（天阶 1800）', '机缘', 'sectTech', '天'));
     var idx = D.sect.ranks.indexOf(m.sect.rank);
+    var need = D.sect.need[idx + 1];
     if (idx < D.sect.ranks.length - 1) {
-      var need = D.sect.need[idx + 1];
       opts.push(opt('P', '晋升 ' + D.sect.ranks[idx + 1] + '（需贡献 ' + need + '）', '机缘', 'sectPromote', null));
     }
     opts.push(opt('Z', '返回', null, 'home', null));
@@ -1683,6 +1688,39 @@ body {
         m.stones -= 150;
         m.cave.fac[arg] = (m.cave.fac[arg] || 0) + 1;
         return finish([arg + ' 升到 Lv.' + m.cave.fac[arg] + '。'], WD.panelCave(s));
+      }
+
+      case 'sectExam': {
+        if (m.sect) return finish(['你已是青云宗弟子。'], WD.panelSect(s));
+        var tt = WD.tick(s, 1, 'work');
+        var c1 = WD.clamp(35 + m.attrs.dao * 2 + m.attrs.wu, 12, 92);
+        var c2 = WD.clamp(35 + m.attrs.zi * 2 + m.attrs.shi, 12, 92);
+        var c3 = WD.clamp(35 + m.attrs.dun * 2 + m.xianzi * 6, 12, 92);
+        var r1 = WD.roll100() <= c1, r2 = WD.roll100() <= c2, r3 = WD.roll100() <= c3;
+        var n = (r1 ? 1 : 0) + (r2 ? 1 : 0) + (r3 ? 1 : 0);
+        var rows2 = [];
+        rows2.push(line('执事把你的手按在问心石上。'));
+        rows2.push(line((r1 ? '问心 —— 过了。' : '问心 —— 没过。') + '（道心 ' + m.attrs.dao + '）'));
+        rows2.push(line((r2 ? '摸骨 —— 过了。' : '摸骨 —— 没过。') + '（资质 ' + m.attrs.zi + '）'));
+        rows2.push(line((r3 ? '试步 —— 过了。' : '试步 —— 没过。') + '（遁速 ' + m.attrs.dun + '）'));
+        if (n >= 2) {
+          m.sect = { rank: '外门弟子', contrib: 0 };
+          m.stones += 50;
+          m.fame += 10;
+          rows2.push(div());
+          rows2.push(meta('执事记下你的名字："明日卯时上工。"'));
+          var scPass = sc('sky', '入门 · 过了', rows2, [opt('Z', '领腰牌', null, 'sect', null)]);
+          if (tt.scene) return finish(tt.story, tt.scene);
+          return { story: ['你成了青云宗外门弟子。'], scene: scPass };
+        }
+        rows2.push(div());
+        rows2.push(warn('三项过了 ' + n + ' 项，不够。'));
+        var scFail = sc('sky', '入门 · 没过', rows2, [
+          opt('A', '下个月再考（一月）', '风险', 'sectExam', null),
+          opt('Z', '先回去修炼', null, 'home', null)
+        ]);
+        if (tt.scene) return finish(tt.story, tt.scene);
+        return { story: ['执事摇了摇头，把你的名字划掉了。'], scene: scFail };
       }
 
       case 'sectJoin': {
@@ -2862,7 +2900,7 @@ body {
   function saveSettings() { try { persist('settings', JSON.stringify({ v: 2, m: SET.m, s: SET.s })); } catch (e) { } }
 
   var G = { s: null, scene: null, story: [], create: null, overlay: null, toast: '', noStore: false, screen: 'title' };
-  var VERSION = 'v1.7.25';
+  var VERSION = 'v1.7.26';
   var CONTENT = (function () {
     var m = document.querySelector('meta[name="wd-version"]');
     return m ? m.getAttribute('content') : '1.0.0';
