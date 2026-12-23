@@ -206,7 +206,7 @@ window.BOOKS = [{"id": "lingxue", "title": "龙族·零血", "tag": "同人", "n
     if(!PfLib){ $('book').innerHTML='翻页组件加载失败'; return; }
     try{
       cur.pf=new PfLib($('book'),{
-        width:sz.W, height:sz.H, size:'fixed', showCover:false, usePortrait:false,
+        width:sz.W, height:sz.H, size:'fixed', showCover:false, usePortrait:true,
         drawShadow:true, flippingTime:650, maxShadowOpacity:0.35,
         mobileScrollSupport:false, swipeDistance:30, showPageCorners:true,
         disableFlipByClick:true, startPage:start, useMouseEvents:true
